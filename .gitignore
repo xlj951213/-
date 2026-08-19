@@ -1,0 +1,16 @@
+# 个人 Token，禁止入库
+**/adhoc-config.json
+
+# 临时与环境
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+*.csv
+_tmp*/
+# 查询导出的 Excel，但保留看板底表模板
+*.xlsx
+!赏类看板/*.xlsx
+.idea/
+.vscode/
+.cursor/skills/

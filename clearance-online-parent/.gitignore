@@ -1,0 +1,5 @@
+adhoc-config.json
+__pycache__/
+*.pyc
+.DS_Store
+出清子品对应*.xlsx

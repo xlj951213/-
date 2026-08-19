@@ -1,0 +1,1677 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>赏类经营看板 · 日报 / 周报 / 活动</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --navy: #1b3a5f;
+      --blue: #2f6fed;
+      --teal: #0f766e;
+      --ink: #1f2937;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --bg: #f0f3f7;
+      --card: #ffffff;
+      --amber: #b45309;
+      --soft: #e8eef6;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.55;
+    }
+    .wrap { max-width: 1380px; margin: 0 auto; padding: 20px 16px 72px; }
+    .shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1100px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { position: static !important; }
+    }
+    .sidebar {
+      position: sticky;
+      top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .side-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px 14px 16px;
+      box-shadow: 0 8px 24px rgba(27,58,95,.06);
+    }
+    .side-card h2 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: var(--navy);
+    }
+    .side-card textarea {
+      width: 100%;
+      min-height: 120px;
+      resize: vertical;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-family: inherit;
+      line-height: 1.5;
+    }
+    .side-card .mini {
+      font-size: 11px;
+      color: var(--muted);
+      margin: 6px 0 0;
+    }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--soft);
+      color: var(--navy);
+      font-weight: 600;
+    }
+    .chip.warn { background: #fff7ed; color: #9a3412; }
+    .chip.ok { background: #ecfdf5; color: #047857; }
+    .chip.bad { background: #fef2f2; color: #b91c1c; }
+    .period-banner {
+      display: flex; flex-wrap: wrap; gap: 10px 18px;
+      align-items: center;
+      background: linear-gradient(90deg, #e8eef6, #f7fafc);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      font-size: 13px;
+    }
+    .period-banner b { color: var(--navy); }
+    .period-banner span.sep { color: #cbd5e1; }
+    .analysis-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 900px) {
+      .analysis-layout { grid-template-columns: 1fr; }
+    }
+    .analysis-box {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: #fbfcfe;
+      min-height: 160px;
+      font-size: 13px;
+      white-space: pre-wrap;
+      line-height: 1.65;
+    }
+    .analysis-box.brief {
+      background: linear-gradient(180deg, #f0f7ff, #fbfcfe);
+      border-color: #c7d7f5;
+    }
+    .analysis-box h4 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      color: var(--navy);
+    }
+    textarea.analysis {
+      width: 100%;
+      min-height: 110px;
+      resize: vertical;
+      margin-top: 10px;
+    }
+    header.hero {
+      background:
+        radial-gradient(ellipse at 90% 20%, rgba(255,255,255,.12), transparent 45%),
+        linear-gradient(135deg, #1b3a5f 0%, #2a5080 55%, #1e4a6e 100%);
+      color: #fff;
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin-bottom: 14px;
+    }
+    header.hero h1 { margin: 0 0 6px; font-size: 22px; font-weight: 700; }
+    header.hero p { margin: 0; font-size: 13px; opacity: .88; max-width: 920px; }
+    .tabs {
+      display: flex; gap: 8px; margin: 14px 0;
+      flex-wrap: wrap;
+    }
+    .tab {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      padding: 8px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .tab.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      color: var(--navy);
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .grid-ctrl {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px 12px;
+    }
+    @media (max-width: 900px) {
+      .grid-ctrl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    label.field input, label.field select, textarea, .sqlbox {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--ink);
+    }
+    label.field input:focus, textarea:focus {
+      outline: 2px solid #c7d7f5;
+      border-color: var(--blue);
+    }
+    .cate-row {
+      display: flex; flex-wrap: wrap; gap: 10px 16px;
+      align-items: center;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+    .cate-row label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    button.btn {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--navy);
+      color: #fff;
+    }
+    button.btn.secondary { background: #fff; color: var(--navy); border: 1px solid #c5d0e0; }
+    button.btn.teal { background: var(--teal); }
+    button.btn.warn { background: var(--amber); }
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .hint strong { color: var(--amber); font-weight: 600; }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 900px) {
+      .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .kpi {
+      background: var(--soft);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .kpi .k { font-size: 12px; color: var(--muted); }
+    .kpi .v { font-size: 20px; font-weight: 700; color: var(--navy); margin-top: 4px; }
+    .kpi .d { font-size: 12px; margin-top: 4px; color: var(--muted); }
+    .kpi .d.up { color: #047857; }
+    .kpi .d.down { color: var(--danger); }
+    .charts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 900px) {
+      .charts { grid-template-columns: 1fr; }
+    }
+    .chart-box {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      background: #fff;
+      min-height: 280px;
+    }
+    .chart-box canvas { max-height: 240px; width: 100% !important; }
+    .empty-tip {
+      display: none;
+      align-items: center; justify-content: center;
+      height: 220px;
+      color: var(--muted);
+      font-size: 13px;
+      border: 1px dashed #d1d5db;
+      border-radius: 8px;
+      background: #fafbfc;
+    }
+    .empty-tip.show { display: flex; }
+    .data-table-wrap {
+      margin-top: 12px;
+      overflow: auto;
+      max-height: 320px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+    }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    table.data-table th, table.data-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--line);
+      text-align: right;
+      white-space: nowrap;
+    }
+    table.data-table th:first-child, table.data-table td:first-child { text-align: left; }
+    table.data-table th {
+      position: sticky; top: 0;
+      background: var(--soft);
+      color: var(--navy);
+      font-weight: 700;
+      z-index: 1;
+    }
+    table.data-table tr:hover td { background: #f8fafc; }
+    .sqlbox {
+      width: 100%;
+      min-height: 160px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+      white-space: pre;
+      overflow: auto;
+    }
+    .section-title {
+      margin: 18px 0 8px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--navy);
+      border-left: 4px solid var(--blue);
+      padding-left: 10px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: #3730a3;
+      margin-left: 6px;
+      font-weight: 600;
+    }
+    .status {
+      font-size: 12px;
+      color: var(--teal);
+      margin-left: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <h1>赏类经营看板</h1>
+      <p>
+        四页：日报 / 周报 / 活动 / 明盒。主/对比/趋势时间与类目均为输入项（默认留空）。已纳入分区模板中的一番赏、磁力赏。
+        周报口径：周五–周四；趋势前推 56 天分日。
+        <b>请用「启动看板.bat」打开本页</b>，点「一键取数填图」即可自动查 Adhoc，无需贴 SQL/JSON。
+      </p>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="weekly">周报</button>
+      <button class="tab" data-tab="daily">日报</button>
+      <button class="tab" data-tab="act">活动</button>
+      <button class="tab" data-tab="minghe">明盒（一番赏/磁力赏）</button>
+    </div>
+
+    <div class="shell">
+    <div class="main">
+
+    <div class="period-banner" id="periodBanner">
+      <div>主区间：<b id="banMain">未填</b></div>
+      <span class="sep">|</span>
+      <div>对比：<b id="banCmp">未填</b></div>
+      <span class="sep">|</span>
+      <div>趋势：<b id="banTrend">未填</b></div>
+      <span class="sep">|</span>
+      <div>类目：<b id="banCate">全部</b></div>
+      <div class="chip-row" id="insightChips" style="margin:0;width:100%;"></div>
+    </div>
+
+    <!-- ========== 共用筛选 ========== -->
+    <div class="card" id="ctrlCard">
+      <h2>查询条件 <span class="badge">不写死 · 可调</span></h2>
+      <div class="grid-ctrl">
+        <label class="field">主数据开始
+          <input type="date" id="mainStart" />
+        </label>
+        <label class="field">主数据结束
+          <input type="date" id="mainEnd" />
+        </label>
+        <label class="field">对比开始
+          <input type="date" id="cmpStart" />
+        </label>
+        <label class="field">对比结束
+          <input type="date" id="cmpEnd" />
+        </label>
+        <label class="field">趋势起点（周报 56 天，可空=按主结束日回推）
+          <input type="date" id="trendStart" />
+        </label>
+        <label class="field">趋势终点（可空=主结束日）
+          <input type="date" id="trendEnd" />
+        </label>
+        <label class="field">属性维分区日（join 用，建议=趋势终点）
+          <input type="date" id="dimDate" placeholder="yyyy-mm-dd" />
+        </label>
+        <label class="field">锚点日（一键填周五–周四）
+          <input type="date" id="anchorDate" />
+        </label>
+      </div>
+      <div class="cate-row">
+        <span style="color:var(--muted);font-size:12px;">类目（可多选，不选=全部）：</span>
+        <label><input type="checkbox" name="cate" value="IP" /> IP</label>
+        <label><input type="checkbox" name="cate" value="3C" /> 3C</label>
+        <label><input type="checkbox" name="cate" value="模型" /> 模型</label>
+        <label><input type="checkbox" name="cate" value="美妆" /> 美妆</label>
+        <label><input type="checkbox" name="cate" value="卡牌" /> 卡牌</label>
+      </div>
+      <div class="btns">
+        <button class="btn" type="button" id="btnFillWeek">按锚点填本周（五–四）+ 环比周</button>
+        <button class="btn teal" type="button" id="btnFillTrend">填 56 天趋势窗</button>
+        <button class="btn warn" type="button" id="btnAutoFetch">一键取数填图</button>
+        <button class="btn secondary" type="button" id="btnClear">清空图表数据</button>
+        <button class="btn secondary" type="button" id="btnSave">记住条件</button>
+        <button class="btn secondary" type="button" id="btnGenSql">（备用）生成 SQL</button>
+        <button class="btn secondary" type="button" id="btnLoadJson">（备用）粘贴 JSON</button>
+      </div>
+      <p class="hint" id="fetchHint" style="display:none;color:var(--teal);"></p>
+      <p class="hint">
+        <strong>口径：</strong>魔力赏/惊喜赏=`dwd_blindbox_flow_ord_a_d.item_type_cn`；
+        一番赏/磁力赏=`dim_ichiban_iteminfo.sale_type_name` + 订单 `dwd_ichiban_sub_ord_a_d.pay_amt`（无曝光，CTR/GPM 不适用）。
+        烂箱：一番赏且箱内 A 赏抽空；残箱：磁力赏头赏剩余/箱总剩余 &lt;15%。
+        类目：魔力赏用 `blindbox_cate_name`；明盒用 `ichiban_cate_name`。底表详见目录内 Excel 模板。
+      </p>
+    </div>
+
+    <!-- ========== 周报 ========== -->
+    <div class="panel active" id="panel-weekly">
+      <div class="kpi-row" id="wkKpis">
+        <div class="kpi"><div class="k">魔力赏 GMV（主）</div><div class="v" id="kMlsGmv">—</div><div class="d" id="kMlsGmvD">环比 —</div></div>
+        <div class="kpi"><div class="k">惊喜赏 GMV（主）</div><div class="v" id="kJxGmv">—</div><div class="d" id="kJxGmvD">环比 —</div></div>
+        <div class="kpi"><div class="k">魔力赏 UV_CVR</div><div class="v" id="kMlsCvr">—</div><div class="d" id="kMlsCvrD">环比 —</div></div>
+        <div class="kpi"><div class="k">惊喜赏 GPM</div><div class="v" id="kJxGpm">—</div><div class="d" id="kJxGpmD">环比 —</div></div>
+      </div>
+
+      <div class="section-title">魔力赏（自营）· 8 周分日趋势</div>
+      <div class="charts">
+        <div class="chart-box"><h3>GMV</h3><div id="ph_mls_gmv" class="empty-tip show">暂无数据，请先「一键取数填图」</div><canvas id="c_mls_gmv" hidden></canvas></div>
+        <div class="chart-box"><h3>主轴：曝光 PV · 副轴：PV_CTR</h3><div id="ph_mls_ctr" class="empty-tip show">暂无数据，请先「一键取数填图」</div><canvas id="c_mls_ctr" hidden></canvas></div>
+        <div class="chart-box"><h3>主轴：买家数 · 副轴：UV_CVR</h3><div id="ph_mls_buyer" class="empty-tip show">暂无数据，请先「一键取数填图」</div><canvas id="c_mls_buyer" hidden></canvas></div>
+        <div class="chart-box"><h3>客单价</h3><div id="ph_mls_aov" class="empty-tip show">暂无数据，请先「一键取数填图」</div><canvas id="c_mls_aov" hidden></canvas></div>
+      </div>
+      <div class="card" style="margin-top:10px;">
+        <h2>魔力赏 · 分日明细表 <span class="badge" id="tbl_mls_n">0 天</span></h2>
+        <div class="data-table-wrap" id="wrap_tbl_mls">取数后显示明细</div>
+      </div>
+
+      <div class="section-title">惊喜赏（小店）· 8 周分日趋势</div>
+      <div class="charts">
+        <div class="chart-box"><h3>GMV</h3><div id="ph_jx_gmv" class="empty-tip show">暂无数据，请先「一键取数填图」</div><canvas id="c_jx_gmv" hidden></canvas></div>
+        <div class="chart-box"><h3>主轴：曝光 PV · 副轴：PV_CTR</h3><div id="ph_jx_ctr" class="empty-tip show">暂无数据，请先「一键取数填图」</div><canvas id="c_jx_ctr" hidden></canvas></div>
+        <div class="chart-box"><h3>主轴：PV_CVR · 副轴：曝光 PV</h3><div id="ph_jx_cvr" class="empty-tip show">暂无数据，请先「一键取数填图」</div><canvas id="c_jx_cvr" hidden></canvas></div>
+        <div class="chart-box"><h3>GPM</h3><div id="ph_jx_gpm" class="empty-tip show">暂无数据，请先「一键取数填图」</div><canvas id="c_jx_gpm" hidden></canvas></div>
+      </div>
+      <div class="card" style="margin-top:10px;">
+        <h2>惊喜赏 · 分日明细表 <span class="badge" id="tbl_jx_n">0 天</span></h2>
+        <div class="data-table-wrap" id="wrap_tbl_jx">取数后显示明细</div>
+      </div>
+
+      <div class="card" style="margin-top:14px;" id="analysisCard">
+        <h2>数据分析 <span class="badge">自动生成</span>
+          <button class="btn secondary" type="button" id="btnRegenReport" style="float:right;padding:4px 10px;font-size:12px;">按本周动作重出文案</button>
+        </h2>
+        <div class="analysis-layout">
+          <div class="analysis-box brief" id="analysisBrief"><h4>精简版（可贴周会）</h4>取数后自动生成…</div>
+          <div class="analysis-box" id="analysisDetail"><h4>细化版</h4>取数后自动生成…</div>
+        </div>
+        <label class="field" style="margin-top:10px;">完整稿（可再改，会随「重出文案」覆盖）
+          <textarea class="analysis" id="wkAnalysis" placeholder="取数或点侧栏「生成周报文案」后自动写入"></textarea>
+        </label>
+      </div>
+    </div>
+
+    <!-- ========== 日报 ========== -->
+    <div class="panel" id="panel-daily">
+      <div class="card">
+        <h2>日报 KPI（主区间汇总 vs 对比区间）</h2>
+        <p class="hint">与周报共用上方时间/类目；建议主=昨日，对比=前日或上周同日。</p>
+        <div class="kpi-row" id="dayKpis">
+          <div class="kpi"><div class="k">魔力赏 GMV</div><div class="v" id="dMlsGmv">—</div><div class="d" id="dMlsGmvD">—</div></div>
+          <div class="kpi"><div class="k">魔力赏 曝光PV</div><div class="v" id="dMlsShow">—</div><div class="d" id="dMlsShowD">—</div></div>
+          <div class="kpi"><div class="k">惊喜赏 GMV</div><div class="v" id="dJxGmv">—</div><div class="d" id="dJxGmvD">—</div></div>
+          <div class="kpi"><div class="k">惊喜赏 GPM</div><div class="v" id="dJxGpm">—</div><div class="d" id="dJxGpmD">—</div></div>
+        </div>
+        <div class="charts">
+          <div class="chart-box"><h3>魔力赏当日结构（有趋势数据时取主区间末日）</h3><div id="ph_day_mls" class="empty-tip show">暂无数据，请先「一键取数填图」</div><canvas id="c_day_mls" hidden></canvas></div>
+          <div class="chart-box"><h3>惊喜赏当日结构</h3><div id="ph_day_jx" class="empty-tip show">暂无数据，请先「一键取数填图」</div><canvas id="c_day_jx" hidden></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== 活动 ========== -->
+    <div class="panel" id="panel-act">
+      <div class="card">
+        <h2>活动圈品 / 动作</h2>
+        <div class="grid-ctrl">
+          <label class="field" style="grid-column: span 2;">活动名称
+            <input type="text" id="actName" placeholder="例如：周一品类日 · 出清领券" />
+          </label>
+          <label class="field" style="grid-column: span 2;">SPU 列表（逗号/换行分隔，可空=不限）
+            <input type="text" id="actSpus" placeholder="13659953, ..." />
+          </label>
+        </div>
+        <label class="field" style="margin-top:10px;">活动分析（花费/ROI 需自行补数）
+          <textarea class="analysis" id="actAnalysis" placeholder="1. … GMV 约 x万，ROI x；&#10;下周：…"></textarea>
+        </label>
+        <p class="hint">活动页图表复用「趋势窗 + 类目」数据；填了 SPU 时请用下方 SQL 的活动版重查后再粘贴。</p>
+        <div class="charts" style="margin-top:12px;">
+          <div class="chart-box"><h3>活动窗 GMV（魔力赏/惊喜赏）</h3><div id="ph_act_gmv" class="empty-tip show">暂无数据，请先「一键取数填图」</div><canvas id="c_act_gmv" hidden></canvas></div>
+          <div class="chart-box"><h3>效率：PV_CTR / GPM</h3><div id="ph_act_eff" class="empty-tip show">暂无数据，请先「一键取数填图」</div><canvas id="c_act_eff" hidden></canvas></div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ========== 明盒：一番赏 / 磁力赏 ========== -->
+    <div class="panel" id="panel-minghe">
+      <div class="card">
+        <h2>明盒板块 <span class="badge">来自分区模板 · F库存履约 / C商品供给</span></h2>
+        <p class="hint">
+          底表填写模板已放入本目录：<code>赏类个人看板-分区与底表填写模板.xlsx</code>
+          （及 <code>references/partition-tables.json</code>）。一键取数时同步拉明盒订单趋势与在架烂箱/残箱。
+          若 Adhoc 提示无表权限，请按模板「权限状态」到数据地图申请。
+        </p>
+        <div id="mingheWarn" class="hint" style="color:var(--amber);display:none;"></div>
+        <div class="kpi-row" id="mhKpis">
+          <div class="kpi"><div class="k">一番赏 GMV（主）</div><div class="v" id="kYfsGmv">—</div><div class="d" id="kYfsGmvD">环比 —</div></div>
+          <div class="kpi"><div class="k">磁力赏 GMV（主）</div><div class="v" id="kClGmv">—</div><div class="d" id="kClGmvD">环比 —</div></div>
+          <div class="kpi"><div class="k">一番赏在架 SPU / 烂箱 SPU</div><div class="v" id="kYfsSupply">—</div><div class="d" id="kYfsSupplyD">箱 —</div></div>
+          <div class="kpi"><div class="k">磁力赏在架 SPU / 残箱 SPU</div><div class="v" id="kClSupply">—</div><div class="d" id="kClSupplyD">箱 —</div></div>
+        </div>
+      </div>
+
+      <div class="section-title">一番赏 · 分日成交（pay_amt）</div>
+      <div class="charts">
+        <div class="chart-box"><h3>GMV</h3><div id="ph_yfs_gmv" class="empty-tip show">暂无数据，请先「一键取数填图」</div><canvas id="c_yfs_gmv" hidden></canvas></div>
+        <div class="chart-box"><h3>买家数</h3><div id="ph_yfs_buyer" class="empty-tip show">暂无数据，请先「一键取数填图」</div><canvas id="c_yfs_buyer" hidden></canvas></div>
+        <div class="chart-box"><h3>客单价</h3><div id="ph_yfs_aov" class="empty-tip show">暂无数据，请先「一键取数填图」</div><canvas id="c_yfs_aov" hidden></canvas></div>
+        <div class="chart-box"><h3>件数</h3><div id="ph_yfs_ord" class="empty-tip show">暂无数据，请先「一键取数填图」</div><canvas id="c_yfs_ord" hidden></canvas></div>
+      </div>
+      <div class="card" style="margin-top:10px;">
+        <h2>一番赏 · 分日明细 <span class="badge" id="tbl_yfs_n">0 天</span></h2>
+        <div class="data-table-wrap" id="wrap_tbl_yfs">取数后显示明细</div>
+      </div>
+
+      <div class="section-title">磁力赏 · 分日成交（pay_amt）</div>
+      <div class="charts">
+        <div class="chart-box"><h3>GMV</h3><div id="ph_cl_gmv" class="empty-tip show">暂无数据，请先「一键取数填图」</div><canvas id="c_cl_gmv" hidden></canvas></div>
+        <div class="chart-box"><h3>买家数</h3><div id="ph_cl_buyer" class="empty-tip show">暂无数据，请先「一键取数填图」</div><canvas id="c_cl_buyer" hidden></canvas></div>
+        <div class="chart-box"><h3>客单价</h3><div id="ph_cl_aov" class="empty-tip show">暂无数据，请先「一键取数填图」</div><canvas id="c_cl_aov" hidden></canvas></div>
+        <div class="chart-box"><h3>件数</h3><div id="ph_cl_ord" class="empty-tip show">暂无数据，请先「一键取数填图」</div><canvas id="c_cl_ord" hidden></canvas></div>
+      </div>
+      <div class="card" style="margin-top:10px;">
+        <h2>磁力赏 · 分日明细 <span class="badge" id="tbl_cl_n">0 天</span></h2>
+        <div class="data-table-wrap" id="wrap_tbl_cl">取数后显示明细</div>
+      </div>
+
+      <div class="card" style="margin-top:14px;">
+        <h2>底表映射（模板摘录） <span class="badge" id="refBadge">加载中</span></h2>
+        <div class="data-table-wrap" id="wrap_tbl_ref">读取 references/partition-tables.json…</div>
+      </div>
+    </div>
+
+    <!-- 备用：SQL / JSON（自动取数失败时用） -->
+    <details class="card">
+      <summary style="cursor:pointer;font-weight:700;color:var(--navy);">备用：手动 SQL / JSON <span id="loadStatus" class="status"></span></summary>
+      <p class="hint">正常用「一键取数填图」即可。仅当本地服务未启动或自动取数失败时展开。</p>
+      <h3>SQL</h3>
+      <textarea class="sqlbox" id="sqlOut" readonly placeholder="点击「生成 SQL」"></textarea>
+      <h3 style="margin-top:12px;">JSON</h3>
+      <textarea class="sqlbox" id="jsonIn" placeholder='粘贴 Adhoc 返回 JSON'></textarea>
+    </details>
+
+    </div><!-- /.main -->
+
+    <aside class="sidebar">
+      <div class="side-card">
+        <h2>本周动作</h2>
+        <textarea id="weekActions" placeholder="每行一条，例如：&#10;1. 品类日领券直消出清池，花费约5.9万&#10;2. 周周返中欧皇返128&#10;3. 天马加投IP盘"></textarea>
+        <p class="mini">写入后点下方按钮，会结合已取数 KPI 重出周报文案（含动作对照）。</p>
+      </div>
+      <div class="side-card">
+        <h2>下周计划 / ROI 门槛</h2>
+        <textarea id="nextWeekPlan" placeholder="例如：品类日改用大额魔晶绑多 IP 出清池；实付满100赠30元…&#10;基本ROI门槛3.5" style="min-height:90px;"></textarea>
+        <label class="field" style="margin-top:8px;">默认 ROI 门槛
+          <input type="number" id="roiGate" value="3.5" step="0.1" />
+        </label>
+        <div class="btns" style="margin-top:10px;">
+          <button class="btn warn" type="button" id="btnGenReport" style="width:100%;">生成 / 刷新周报文案</button>
+        </div>
+      </div>
+      <div class="side-card">
+        <h2>看数提示</h2>
+        <div class="chip-row" id="sideHints">
+          <span class="chip">周五–周四</span>
+          <span class="chip">8周分日</span>
+          <span class="chip">先取数再出文案</span>
+        </div>
+        <p class="mini">花费/ROI 需在「本周动作」里手写数字；流量表不含营销花费。</p>
+      </div>
+    </aside>
+
+    </div><!-- /.shell -->
+  </div>
+
+<script>
+(function () {
+  const charts = {};
+  const COLORS = {
+    primary: "#2f6fed",
+    secondary: "#0f766e",
+    gmv: "#1b3a5f",
+    amber: "#b45309",
+    soft: "rgba(47,111,237,.15)",
+  };
+  /** 最近一次取数结果，供周报文案生成 */
+  let LAST = null;
+
+  function $(id) { return document.getElementById(id); }
+  function val(id) { return ($(id).value || "").trim(); }
+
+  function ymd(d) {
+    const z = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`;
+  }
+  function parseYmd(s) {
+    if (!s) return null;
+    const [y,m,d] = s.split("-").map(Number);
+    return new Date(y, m-1, d);
+  }
+  function addDays(d, n) {
+    const x = new Date(d.getTime());
+    x.setDate(x.getDate() + n);
+    return x;
+  }
+  /** 锚点日所在「周五–周四」周：结束=该周周四；若锚点是周五～周四内某天，找到该周周四 */
+  function weekFriThu(anchor) {
+    // JS: 0=Sun ... 5=Fri 6=Sat
+    // 业务周：Fri(5) start → Thu(4) end
+    const day = anchor.getDay();
+    // days since Friday
+    const sinceFri = (day - 5 + 7) % 7;
+    const fri = addDays(anchor, -sinceFri);
+    const thu = addDays(fri, 6);
+    return { start: fri, end: thu };
+  }
+  function toLogDate(iso) {
+    return iso.replace(/-/g, "");
+  }
+  function selectedCates() {
+    return [...document.querySelectorAll('input[name="cate"]:checked')].map(x => x.value);
+  }
+  function fmtNum(n, dig=0) {
+    if (n == null || Number.isNaN(n)) return "—";
+    const x = Number(n);
+    if (Math.abs(x) >= 1e8) return (x/1e8).toFixed(2) + "亿";
+    if (Math.abs(x) >= 1e4) return (x/1e4).toFixed(2) + "万";
+    return x.toLocaleString("zh-CN", { maximumFractionDigits: dig });
+  }
+  function fmtPct(n) {
+    if (n == null || Number.isNaN(n)) return "—";
+    return (Number(n) * 100).toFixed(2) + "%";
+  }
+  function fmtGpm(n) {
+    if (n == null || Number.isNaN(n)) return "—";
+    return Number(n).toFixed(2);
+  }
+  function wowRate(cur, base) {
+    if (cur == null || base == null || base === 0) return null;
+    return (cur - base) / Math.abs(base);
+  }
+  function wowText(cur, base) {
+    const r = wowRate(cur, base);
+    if (r == null) return "环比 —";
+    const sign = r >= 0 ? "+" : "";
+    return `环比 ${sign}${(r * 100).toFixed(1)}%`;
+  }
+  function judgeDir(r) {
+    if (r == null) return "";
+    if (r <= -0.1) return "明显下滑";
+    if (r < -0.03) return "小幅下滑";
+    if (r >= 0.1) return "明显提升";
+    if (r > 0.03) return "小幅提升";
+    return "基本持平";
+  }
+  function parseActionLines(text) {
+    return String(text || "")
+      .split(/\n+/)
+      .map(s => s.replace(/^\s*\d+[\.、\)]\s*/, "").trim())
+      .filter(Boolean);
+  }
+  function updateBanner() {
+    const m0 = val("mainStart"), m1 = val("mainEnd");
+    const c0 = val("cmpStart"), c1 = val("cmpEnd");
+    const t0 = val("trendStart"), t1 = val("trendEnd");
+    $("banMain").textContent = m0 && m1 ? `${m0} ~ ${m1}` : "未填";
+    $("banCmp").textContent = c0 && c1 ? `${c0} ~ ${c1}` : "未填";
+    $("banTrend").textContent = t0 && t1 ? `${t0} ~ ${t1}` : "未填";
+    const cs = selectedCates();
+    $("banCate").textContent = cs.length ? cs.join("、") : "全部";
+  }
+  function buildInsightChips(mls, jx, mlsCmp, jxCmp) {
+    const box = $("insightChips");
+    if (!box) return;
+    const chips = [];
+    const mg = wowRate(mls && mls.gmv, mlsCmp && mlsCmp.gmv);
+    const jg = wowRate(jx && jx.gmv, jxCmp && jxCmp.gmv);
+    const mc = wowRate(mls && mls.uv_cvr, mlsCmp && mlsCmp.uv_cvr);
+    const jp = wowRate(jx && jx.gpm, jxCmp && jxCmp.gpm);
+    if (mg != null) chips.push(`<span class="chip ${mg < 0 ? "bad" : "ok"}">魔力赏GMV ${wowText(mls.gmv, mlsCmp.gmv)}</span>`);
+    if (jg != null) chips.push(`<span class="chip ${jg < 0 ? "bad" : "ok"}">惊喜赏GMV ${wowText(jx.gmv, jxCmp.gmv)}</span>`);
+    if (mc != null) chips.push(`<span class="chip ${mc < 0 ? "warn" : "ok"}">魔力赏UV_CVR ${wowText(mls.uv_cvr, mlsCmp.uv_cvr)}</span>`);
+    if (jp != null) chips.push(`<span class="chip ${jp < 0 ? "warn" : "ok"}">惊喜赏GPM ${wowText(jx.gpm, jxCmp.gpm)}</span>`);
+    box.innerHTML = chips.join("") || '<span class="chip">取数后展示洞察标签</span>';
+  }
+  function generateWeeklyCopy() {
+    updateBanner();
+    if (!LAST || (!LAST.mlsMain && !LAST.jxMain)) {
+      $("analysisBrief").innerHTML = "<h4>精简版（可贴周会）</h4>请先「一键取数填图」。";
+      $("analysisDetail").innerHTML = "<h4>细化版</h4>暂无数据。";
+      return;
+    }
+    const mls = LAST.mlsMain || {};
+    const jx = LAST.jxMain || {};
+    const mlsCmp = LAST.mlsCmp || {};
+    const jxCmp = LAST.jxCmp || {};
+    const actions = parseActionLines(val("weekActions"));
+    const nextPlan = val("nextWeekPlan") || "待补充下周动作与资源节奏。";
+    const roiGate = val("roiGate") || "3.5";
+    const mainRange = (val("mainStart") && val("mainEnd")) ? `${val("mainStart")}~${val("mainEnd")}` : "本周";
+    const cate = selectedCates().length ? selectedCates().join("/") : "全类目";
+
+    const mg = wowRate(mls.gmv, mlsCmp.gmv);
+    const jg = wowRate(jx.gmv, jxCmp.gmv);
+    const mCtr = wowRate(mls.pv_ctr, mlsCmp.pv_ctr);
+    const mCvr = wowRate(mls.uv_cvr, mlsCmp.uv_cvr);
+    const jGpm = wowRate(jx.gpm, jxCmp.gpm);
+    const jCtr = wowRate(jx.pv_ctr, jxCmp.pv_ctr);
+
+    // 问题 ≤3
+    const problems = [];
+    if (mg != null && mg <= -0.08) problems.push(`魔力赏 GMV ${judgeDir(mg)}（${wowText(mls.gmv, mlsCmp.gmv)}），需对照流量与转化拆解。`);
+    if (jg != null && jg <= -0.08) problems.push(`惊喜赏 GMV ${judgeDir(jg)}（${wowText(jx.gmv, jxCmp.gmv)}），优先看曝光与 GPM。`);
+    if (mCvr != null && mCvr <= -0.08) problems.push(`魔力赏 UV_CVR ${judgeDir(mCvr)}，转化效率承压。`);
+    if (jGpm != null && jGpm <= -0.1) problems.push(`惊喜赏 GPM ${judgeDir(jGpm)}，流量变现效率走弱。`);
+    if (mCtr != null && mCtr <= -0.08 && problems.length < 3) problems.push(`魔力赏 PV_CTR ${judgeDir(mCtr)}，点击效率偏弱。`);
+    while (problems.length < 1) problems.push("整体波动可控，继续盯动作 ROI 与供给结构。");
+    const probs = problems.slice(0, 3);
+
+    const actionBlock = actions.length
+      ? actions.map((a, i) => `${i + 1}. ${a}`).join("\n")
+      : "（侧栏未填本周动作，以下仅基于数据）";
+
+    const brief =
+`【精简版】
+周期：${mainRange}｜类目：${cate}
+
+重点动作：
+${actionBlock}
+
+活动概述：
+· 魔力赏 GMV ${fmtNum(mls.gmv)}（${wowText(mls.gmv, mlsCmp.gmv)}）；UV_CVR ${fmtPct(mls.uv_cvr)}（${wowText(mls.uv_cvr, mlsCmp.uv_cvr)}）；客单价 ${mls.aov == null ? "—" : Number(mls.aov).toFixed(1)}
+· 惊喜赏 GMV ${fmtNum(jx.gmv)}（${wowText(jx.gmv, jxCmp.gmv)}）；GPM ${fmtGpm(jx.gpm)}（${wowText(jx.gpm, jxCmp.gpm)}）；PV_CTR ${fmtPct(jx.pv_ctr)}
+
+问题：
+${probs.map((p, i) => `${i + 1}. ${p}`).join("\n")}
+
+下周：${nextPlan}；基本 ROI 门槛 ${roiGate}。`;
+
+    // 细化：动作对照
+    let actionDetail = "";
+    if (actions.length) {
+      actionDetail = actions.map((a, i) => {
+        let tip = "结合本期大盘走势看贡献，花费/ROI 请在动作中补数字后人工校准。";
+        if (/出清|领券|魔晶/.test(a)) tip = "偏出清/权益拉动，关注 GMV 与费率、用户观感，ROI 建议对照门槛" + roiGate + "。";
+        if (/周周返|欧皇|返/.test(a)) tip = "适合开场蓄水，未必首日冲高销；看持续转化与库存去化。";
+        if (/天马|投流|曝光/.test(a)) tip = "对照曝光 PV / CTR / GPM 是否同步改善。";
+        return `${i + 1}. ${a}：${tip}`;
+      }).join("\n");
+    } else {
+      actionDetail = "未录入本周动作。请在右侧侧栏填写后点「生成/刷新周报文案」。";
+    }
+
+    const detail =
+`【细化版】
+一、经营全景（${mainRange}）
+1) 魔力赏：GMV ${fmtNum(mls.gmv)}（${wowText(mls.gmv, mlsCmp.gmv)}，${judgeDir(mg)}）；曝光 ${fmtNum(mls.show_pv)}；PV_CTR ${fmtPct(mls.pv_ctr)}（${judgeDir(mCtr)}）；买家 ${fmtNum(mls.buyer_cnt)}；UV_CVR ${fmtPct(mls.uv_cvr)}（${judgeDir(mCvr)}）；客单价 ${mls.aov == null ? "—" : Number(mls.aov).toFixed(2)}
+2) 惊喜赏：GMV ${fmtNum(jx.gmv)}（${wowText(jx.gmv, jxCmp.gmv)}，${judgeDir(jg)}）；曝光 ${fmtNum(jx.show_pv)}；PV_CTR ${fmtPct(jx.pv_ctr)}（${judgeDir(jCtr)}）；GPM ${fmtGpm(jx.gpm)}（${judgeDir(jGpm)}）；PV_CVR ${fmtPct(jx.pv_cvr)}
+
+二、动作对照归因
+${actionDetail}
+
+三、策略与验证
+· 若 GMV 下滑且 CTR/GPM 同步走弱 → 先检流量质量与资源位，再动价格/权益。
+· 若曝光升、转化跌 → 盘货与页面利益点，避免无效灌量。
+· 出清类动作：可推进度但盯费率与观感，ROI 门槛 ${roiGate}。
+· 下周：${nextPlan}
+
+验证指标（下周期）：魔力赏/惊喜赏 GMV 环比、UV_CVR 或 GPM、核心动作 ROI。`;
+
+    $("analysisBrief").innerHTML = `<h4>精简版（可贴周会）</h4>${brief.replace(/^【精简版】\n?/, "").replace(/\n/g, "<br/>")}`;
+    $("analysisDetail").innerHTML = `<h4>细化版</h4>${detail.replace(/^【细化版】\n?/, "").replace(/\n/g, "<br/>")}`;
+    $("wkAnalysis").value = brief + "\n\n" + detail;
+
+    const side = $("sideHints");
+    if (side) {
+      side.innerHTML = [
+        `<span class="chip ${mg != null && mg < 0 ? "bad" : "ok"}">魔力赏 ${judgeDir(mg) || "—"}</span>`,
+        `<span class="chip ${jg != null && jg < 0 ? "bad" : "ok"}">惊喜赏 ${judgeDir(jg) || "—"}</span>`,
+        `<span class="chip">ROI门槛 ${roiGate}</span>`,
+        `<span class="chip">${actions.length} 条动作</span>`,
+      ].join("");
+    }
+  }
+
+  // tabs
+  document.querySelectorAll(".tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      $("panel-" + btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  $("btnFillWeek").onclick = () => {
+    const a = parseYmd(val("anchorDate")) || new Date();
+    if (!val("anchorDate")) $("anchorDate").value = ymd(a);
+    const w = weekFriThu(a);
+    $("mainStart").value = ymd(w.start);
+    $("mainEnd").value = ymd(w.end);
+    const prevEnd = addDays(w.start, -1);
+    const prevStart = addDays(prevEnd, -6);
+    $("cmpStart").value = ymd(prevStart);
+    $("cmpEnd").value = ymd(prevEnd);
+    $("dimDate").value = ymd(w.end);
+    $("btnFillTrend").click();
+  };
+
+  $("btnFillTrend").onclick = () => {
+    const end = parseYmd(val("mainEnd")) || parseYmd(val("anchorDate")) || new Date();
+    const start = addDays(end, -55);
+    $("trendEnd").value = ymd(end);
+    $("trendStart").value = ymd(start);
+    // 属性维当天常未产出：默认用趋势结束日的前一天
+    const dim = addDays(end, -1);
+    $("dimDate").value = ymd(dim);
+  };
+
+  function cateSql(alias) {
+    const cs = selectedCates();
+    if (!cs.length) return "";
+    const list = cs.map(c => `'${c}'`).join(", ");
+    return ` AND ${alias}.blindbox_cate_name IN (${list})`;
+  }
+
+  function buildTrendSql(bizCn, start, end, dimLog) {
+    const cate = cateSql("p");
+    return `
+SELECT
+  '${bizCn}' AS biz,
+  f.log_date,
+  CAST(SUM(f.item_show_pv) AS BIGINT) AS show_pv,
+  CAST(SUM(f.item_click_pv) AS BIGINT) AS click_pv,
+  CAST(SUM(f.gmv) AS DOUBLE) AS gmv,
+  CAST(SUM(COALESCE(f.ord_sku_num,0)) AS BIGINT) AS ord_sku_num,
+  CAST(SUM(COALESCE(f.order_cnt,0)) AS BIGINT) AS order_cnt,
+  COUNT(DISTINCT CASE WHEN COALESCE(f.item_show_pv,0) > 0 THEN f.mid END) AS show_uv,
+  COUNT(DISTINCT CASE WHEN COALESCE(f.gmv,0) > 0 OR COALESCE(f.ord_sku_num,0) > 0 THEN f.mid END) AS buyer_cnt
+FROM bi_mall.dwd_blindbox_flow_ord_a_d f
+LEFT JOIN bi_mall.dim_box_item_property p
+  ON CAST(f.item_id AS VARCHAR) = CAST(p.item_id AS VARCHAR)
+ AND p.log_date = '${dimLog}'
+WHERE f.log_date BETWEEN '${start}' AND '${end}'
+  AND f.item_type_cn = '${bizCn}'
+  ${cate}
+GROUP BY 1, 2
+ORDER BY 2
+`.trim();
+  }
+
+  function buildPeriodSql(bizCn, start, end, dimLog, tag) {
+    const cate = cateSql("p");
+    return `
+SELECT
+  '${tag}' AS period_tag,
+  '${bizCn}' AS biz,
+  CAST(SUM(f.item_show_pv) AS BIGINT) AS show_pv,
+  CAST(SUM(f.item_click_pv) AS BIGINT) AS click_pv,
+  CAST(SUM(f.gmv) AS DOUBLE) AS gmv,
+  CAST(SUM(COALESCE(f.ord_sku_num,0)) AS BIGINT) AS ord_sku_num,
+  COUNT(DISTINCT CASE WHEN COALESCE(f.item_show_pv,0) > 0 THEN f.mid END) AS show_uv,
+  COUNT(DISTINCT CASE WHEN COALESCE(f.gmv,0) > 0 OR COALESCE(f.ord_sku_num,0) > 0 THEN f.mid END) AS buyer_cnt
+FROM bi_mall.dwd_blindbox_flow_ord_a_d f
+LEFT JOIN bi_mall.dim_box_item_property p
+  ON CAST(f.item_id AS VARCHAR) = CAST(p.item_id AS VARCHAR)
+ AND p.log_date = '${dimLog}'
+WHERE f.log_date BETWEEN '${start}' AND '${end}'
+  AND f.item_type_cn = '${bizCn}'
+  ${cate}
+GROUP BY 1, 2
+`.trim();
+  }
+
+  $("btnGenSql").onclick = () => {
+    const t0 = val("trendStart"), t1 = val("trendEnd");
+    const m0 = val("mainStart"), m1 = val("mainEnd");
+    const c0 = val("cmpStart"), c1 = val("cmpEnd");
+    const dimIso = val("dimDate") || t1 || m1;
+    if (!t0 || !t1) {
+      alert("请先填写趋势起止（或点「填 56 天趋势窗」）");
+      return;
+    }
+    if (!dimIso) {
+      alert("请填写属性维分区日 dimDate");
+      return;
+    }
+    const ts = toLogDate(t0), te = toLogDate(t1), dim = toLogDate(dimIso);
+    const spus = val("actSpus").split(/[,，\\s]+/).filter(Boolean);
+    let spuFilter = "";
+    if (spus.length) {
+      spuFilter = `\n-- 活动 SPU 过滤示例（需要时手工加到 WHERE）：\n-- AND CAST(f.item_id AS VARCHAR) IN (${spus.map(s=>`'${s}'`).join(",")})\n`;
+    }
+
+    const parts = [];
+    parts.push("-- ===== ① 8周分日趋势（魔力赏 ∪ 惊喜赏）=====");
+    parts.push(spuFilter + buildTrendSql("魔力赏", ts, te, dim));
+    parts.push("\nUNION ALL\n");
+    parts.push(buildTrendSql("惊喜赏", ts, te, dim));
+
+    if (m0 && m1) {
+      parts.push("\n\n-- ===== ② 主区间汇总（可另跑）=====");
+      parts.push(buildPeriodSql("魔力赏", toLogDate(m0), toLogDate(m1), dim, "main"));
+      parts.push("\nUNION ALL\n");
+      parts.push(buildPeriodSql("惊喜赏", toLogDate(m0), toLogDate(m1), dim, "main"));
+    }
+    if (c0 && c1) {
+      parts.push("\n\n-- ===== ③ 对比区间汇总（可另跑）=====");
+      parts.push(buildPeriodSql("魔力赏", toLogDate(c0), toLogDate(c1), dim, "cmp"));
+      parts.push("\nUNION ALL\n");
+      parts.push(buildPeriodSql("惊喜赏", toLogDate(c0), toLogDate(c1), dim, "cmp"));
+    }
+
+    parts.push(`\n\n-- 衍生：pv_ctr=click/show; uv_cvr=buyer/show_uv; pv_cvr=ord_sku/show; gpm=gmv/show*1000; aov=gmv/buyer`);
+    parts.push(`-- 类目：${selectedCates().join(",") || "全部"}；属性维 log_date=${dim}`);
+    $("sqlOut").value = parts.join("\n");
+    $("loadStatus").textContent = "SQL 已生成，请复制到 Adhoc";
+  };
+
+  function enrich(row) {
+    const show = Number(row.show_pv || 0);
+    const click = Number(row.click_pv || 0);
+    const gmv = Number(row.gmv || 0);
+    const buyer = Number(row.buyer_cnt || 0);
+    const uv = Number(row.show_uv || 0);
+    const ord = Number(row.ord_sku_num || 0);
+    return {
+      ...row,
+      log_date: String(row.log_date || "").replace(/-/g, ""),
+      show_pv: show,
+      click_pv: click,
+      gmv,
+      buyer_cnt: buyer,
+      show_uv: uv,
+      ord_sku_num: ord,
+      pv_ctr: show ? click / show : null,
+      uv_cvr: uv ? buyer / uv : null,
+      pv_cvr: show ? ord / show : null,
+      gpm: show ? gmv / show * 1000 : null,
+      aov: buyer ? gmv / buyer : null,
+    };
+  }
+
+  function destroyChart(key) {
+    if (charts[key]) { charts[key].destroy(); delete charts[key]; }
+  }
+
+  function showCanvas(phId, canvasId) {
+    const ph = $(phId), cv = $(canvasId);
+    if (ph) {
+      ph.classList.remove("show");
+      ph.style.display = "none";
+    }
+    if (cv) {
+      cv.hidden = false;
+      cv.style.display = "block";
+    }
+  }
+  function showEmpty(phId, canvasId) {
+    const ph = $(phId), cv = $(canvasId);
+    if (ph) {
+      ph.textContent = "暂无数据，请先「一键取数填图」";
+      ph.classList.add("show");
+      ph.style.display = "flex";
+    }
+    if (cv) {
+      cv.hidden = true;
+      cv.style.display = "none";
+    }
+    destroyChart(canvasId);
+  }
+
+  function fillDataTable(wrapId, badgeId, rows) {
+    const wrap = $(wrapId);
+    const badge = badgeId ? $(badgeId) : null;
+    if (!wrap) {
+      console.error("找不到明细容器", wrapId);
+      return;
+    }
+    if (badge) badge.textContent = (rows && rows.length ? rows.length : 0) + " 天";
+    if (!rows || !rows.length) {
+      wrap.innerHTML = '<div style="padding:12px;color:#6b7280;font-size:13px;">暂无分日数据</div>';
+      return;
+    }
+    const body = rows.map(r => {
+      const d = String(r.log_date || "");
+      const ds = d.length === 8 ? `${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}` : d;
+      return `<tr>
+        <td>${ds}</td>
+        <td>${fmtNum(r.show_pv)}</td>
+        <td>${fmtNum(r.click_pv)}</td>
+        <td>${fmtPct(r.pv_ctr)}</td>
+        <td>${fmtNum(r.show_uv)}</td>
+        <td>${fmtNum(r.buyer_cnt)}</td>
+        <td>${fmtPct(r.uv_cvr)}</td>
+        <td>${fmtNum(r.gmv, 2)}</td>
+        <td>${r.aov == null || Number.isNaN(Number(r.aov)) ? "—" : Number(r.aov).toFixed(2)}</td>
+        <td>${fmtNum(r.ord_sku_num)}</td>
+        <td>${fmtPct(r.pv_cvr)}</td>
+        <td>${fmtGpm(r.gpm)}</td>
+      </tr>`;
+    }).join("");
+    wrap.innerHTML = `<table class="data-table">
+      <thead><tr>
+        <th>日期</th><th>曝光PV</th><th>点击PV</th><th>PV_CTR</th>
+        <th>曝光UV</th><th>买家数</th><th>UV_CVR</th>
+        <th>GMV</th><th>客单价</th><th>件数</th><th>PV_CVR</th><th>GPM</th>
+      </tr></thead>
+      <tbody>${body}</tbody>
+    </table>`;
+  }
+
+  function dualAxis(canvasId, phId, labels, aLabel, aData, bLabel, bData, aColor, bColor, bAsPct) {
+    showCanvas(phId, canvasId);
+    destroyChart(canvasId);
+    charts[canvasId] = new Chart($(canvasId), {
+      type: "line",
+      data: {
+        labels,
+        datasets: [
+          {
+            label: aLabel,
+            data: aData,
+            borderColor: aColor || COLORS.primary,
+            backgroundColor: "transparent",
+            yAxisID: "y",
+            tension: 0.25,
+            pointRadius: 0,
+            borderWidth: 2,
+            fill: false,
+          },
+          {
+            label: bLabel,
+            data: bData,
+            borderColor: bColor || COLORS.amber,
+            backgroundColor: "transparent",
+            yAxisID: "y1",
+            tension: 0.25,
+            pointRadius: 0,
+            borderWidth: 2,
+            fill: false,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        interaction: { mode: "index", intersect: false },
+        plugins: { legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 11 } } } },
+        scales: {
+          y: { type: "linear", position: "left", grid: { color: "#eef2f7" }, ticks: { font: { size: 10 } } },
+          y1: {
+            type: "linear",
+            position: "right",
+            grid: { drawOnChartArea: false },
+            ticks: {
+              font: { size: 10 },
+              callback: bAsPct ? (v) => (Number(v) * 100).toFixed(2) + "%" : (v) => v,
+            },
+          },
+          x: { ticks: { maxTicksLimit: 10, font: { size: 10 } } },
+        },
+      },
+    });
+  }
+
+  function singleAxis(canvasId, phId, labels, label, data, color) {
+    showCanvas(phId, canvasId);
+    destroyChart(canvasId);
+    charts[canvasId] = new Chart($(canvasId), {
+      type: "line",
+      data: {
+        labels,
+        datasets: [{
+          label, data,
+          borderColor: color,
+          backgroundColor: COLORS.soft,
+          fill: true,
+          tension: 0.25,
+          pointRadius: 0,
+          borderWidth: 2,
+        }],
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { grid: { color: "#eef2f7" }, ticks: { font: { size: 10 } } },
+          x: { ticks: { maxTicksLimit: 10, font: { size: 10 } } },
+        },
+      },
+    });
+  }
+
+  function labelDate(d) {
+    const s = String(d);
+    if (s.length === 8) return s.slice(4,6) + "-" + s.slice(6,8);
+    return s;
+  }
+
+  function sumField(rows, field) {
+    return rows.reduce((s, r) => s + (Number(r[field]) || 0), 0);
+  }
+
+  function periodMetrics(rows) {
+    const show = sumField(rows, "show_pv");
+    const click = sumField(rows, "click_pv");
+    const gmv = sumField(rows, "gmv");
+    const buyer = sumField(rows, "buyer_cnt"); // 分日 buyer 加总会重复；优先用 main 汇总查询
+    const uv = sumField(rows, "show_uv");
+    const ord = sumField(rows, "ord_sku_num");
+    return {
+      show_pv: show,
+      click_pv: click,
+      gmv,
+      buyer_cnt: buyer,
+      show_uv: uv,
+      ord_sku_num: ord,
+      pv_ctr: show ? click / show : null,
+      uv_cvr: uv ? buyer / uv : null,
+      pv_cvr: show ? ord / show : null,
+      gpm: show ? gmv / show * 1000 : null,
+      aov: buyer ? gmv / buyer : null,
+    };
+  }
+
+  function setWow(elId, cur, base) {
+    const r = wowRate(cur, base);
+    const el = $(elId);
+    el.textContent = wowText(cur, base);
+    el.className = "d " + (r == null ? "" : (r >= 0 ? "up" : "down"));
+  }
+
+
+  function fillMingheTable(wrapId, badgeId, rows) {
+    const wrap = $(wrapId);
+    const badge = badgeId ? $(badgeId) : null;
+    if (!wrap) return;
+    if (badge) badge.textContent = (rows && rows.length ? rows.length : 0) + " 天";
+    if (!rows || !rows.length) {
+      wrap.innerHTML = '<div style="padding:12px;color:#6b7280;font-size:13px;">暂无分日数据（无权限或无成交）</div>';
+      return;
+    }
+    const body = rows.map(r => {
+      const d = String(r.log_date || "");
+      const ds = d.length === 8 ? `${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}` : d;
+      return `<tr>
+        <td>${ds}</td>
+        <td>${fmtNum(r.buyer_cnt)}</td>
+        <td>${fmtNum(r.gmv, 2)}</td>
+        <td>${r.aov == null || Number.isNaN(Number(r.aov)) ? "—" : Number(r.aov).toFixed(2)}</td>
+        <td>${fmtNum(r.ord_sku_num)}</td>
+      </tr>`;
+    }).join("");
+    wrap.innerHTML = `<table class="data-table">
+      <thead><tr><th>日期</th><th>买家数</th><th>GMV</th><th>客单价</th><th>件数</th></tr></thead>
+      <tbody>${body}</tbody>
+    </table>`;
+  }
+
+  function pickSupply(rows, bizKey) {
+    return (rows || []).find(r => String(r.biz || "").includes(bizKey)) || null;
+  }
+
+  function renderMinghe(payload) {
+    const trend = (payload.minghe_trend || []).map(enrich);
+    const main = (payload.minghe_main || []).map(enrich);
+    const cmp = (payload.minghe_cmp || []).map(enrich);
+    const supply = payload.minghe_supply || [];
+    const meta = payload.meta || {};
+
+    const warnEl = $("mingheWarn");
+    if (warnEl) {
+      if (meta.minghe_warning) {
+        warnEl.style.display = "block";
+        warnEl.textContent = "明盒取数提示：" + meta.minghe_warning;
+      } else {
+        warnEl.style.display = "none";
+      }
+    }
+
+    const yfsT = trend.filter(r => String(r.biz || "").includes("一番")).sort((a,b)=>String(a.log_date).localeCompare(String(b.log_date)));
+    const clT = trend.filter(r => String(r.biz || "").includes("磁力")).sort((a,b)=>String(a.log_date).localeCompare(String(b.log_date)));
+    const labY = yfsT.map(r => labelDate(r.log_date));
+    const labC = clT.map(r => labelDate(r.log_date));
+
+    if (yfsT.length) {
+      singleAxis("c_yfs_gmv", "ph_yfs_gmv", labY, "GMV", yfsT.map(r=>r.gmv), COLORS.gmv);
+      singleAxis("c_yfs_buyer", "ph_yfs_buyer", labY, "买家数", yfsT.map(r=>r.buyer_cnt), COLORS.primary);
+      singleAxis("c_yfs_aov", "ph_yfs_aov", labY, "客单价", yfsT.map(r=>r.aov), COLORS.teal);
+      singleAxis("c_yfs_ord", "ph_yfs_ord", labY, "件数", yfsT.map(r=>r.ord_sku_num), COLORS.amber);
+      fillMingheTable("wrap_tbl_yfs", "tbl_yfs_n", yfsT);
+    } else {
+      ["ph_yfs_gmv|c_yfs_gmv","ph_yfs_buyer|c_yfs_buyer","ph_yfs_aov|c_yfs_aov","ph_yfs_ord|c_yfs_ord"].forEach(p=>{const [ph,c]=p.split("|"); showEmpty(ph,c);});
+      fillMingheTable("wrap_tbl_yfs", "tbl_yfs_n", []);
+    }
+    if (clT.length) {
+      singleAxis("c_cl_gmv", "ph_cl_gmv", labC, "GMV", clT.map(r=>r.gmv), COLORS.gmv);
+      singleAxis("c_cl_buyer", "ph_cl_buyer", labC, "买家数", clT.map(r=>r.buyer_cnt), COLORS.primary);
+      singleAxis("c_cl_aov", "ph_cl_aov", labC, "客单价", clT.map(r=>r.aov), COLORS.teal);
+      singleAxis("c_cl_ord", "ph_cl_ord", labC, "件数", clT.map(r=>r.ord_sku_num), COLORS.amber);
+      fillMingheTable("wrap_tbl_cl", "tbl_cl_n", clT);
+    } else {
+      ["ph_cl_gmv|c_cl_gmv","ph_cl_buyer|c_cl_buyer","ph_cl_aov|c_cl_aov","ph_cl_ord|c_cl_ord"].forEach(p=>{const [ph,c]=p.split("|"); showEmpty(ph,c);});
+      fillMingheTable("wrap_tbl_cl", "tbl_cl_n", []);
+    }
+
+    function pickBiz(rows, key) {
+      return rows.filter(r => String(r.biz || "").includes(key))[0];
+    }
+    let yfsMain, clMain, yfsCmp, clCmp;
+    if (main.length) {
+      const ym = pickBiz(main, "一番"); const cm = pickBiz(main, "磁力");
+      yfsMain = ym ? enrich(ym) : null;
+      clMain = cm ? enrich(cm) : null;
+    } else {
+      const m0 = toLogDate(val("mainStart") || ""), m1 = toLogDate(val("mainEnd") || "");
+      const slice = (rows) => (!m0||!m1) ? rows : rows.filter(r => r.log_date >= m0 && r.log_date <= m1);
+      yfsMain = periodMetrics(slice(yfsT));
+      clMain = periodMetrics(slice(clT));
+    }
+    if (cmp.length) {
+      const yc = pickBiz(cmp, "一番"); const cc = pickBiz(cmp, "磁力");
+      yfsCmp = yc ? enrich(yc) : null;
+      clCmp = cc ? enrich(cc) : null;
+    } else {
+      const c0 = toLogDate(val("cmpStart") || ""), c1 = toLogDate(val("cmpEnd") || "");
+      const slice = (rows) => (!c0||!c1) ? [] : rows.filter(r => r.log_date >= c0 && r.log_date <= c1);
+      yfsCmp = periodMetrics(slice(yfsT));
+      clCmp = periodMetrics(slice(clT));
+    }
+
+    if ($("kYfsGmv")) {
+      $("kYfsGmv").textContent = fmtNum(yfsMain && yfsMain.gmv);
+      $("kClGmv").textContent = fmtNum(clMain && clMain.gmv);
+      setWow("kYfsGmvD", yfsMain && yfsMain.gmv, yfsCmp && yfsCmp.gmv);
+      setWow("kClGmvD", clMain && clMain.gmv, clCmp && clCmp.gmv);
+    }
+
+    const yfsS = pickSupply(supply, "一番");
+    const clS = pickSupply(supply, "磁力");
+    if ($("kYfsSupply")) {
+      if (yfsS) {
+        $("kYfsSupply").textContent = `${fmtNum(yfsS.online_spu_cnt)} / ${fmtNum(yfsS.lanxiang_spu_cnt)}`;
+        $("kYfsSupplyD").textContent = `在架箱 ${fmtNum(yfsS.online_box_cnt)} · 烂箱箱 ${fmtNum(yfsS.lanxiang_box_cnt)} · 库存 ${fmtNum(yfsS.total_stock)}`;
+      } else {
+        $("kYfsSupply").textContent = "—";
+        $("kYfsSupplyD").textContent = "箱 —";
+      }
+      if (clS) {
+        $("kClSupply").textContent = `${fmtNum(clS.online_spu_cnt)} / ${fmtNum(clS.canxiang_spu_cnt)}`;
+        $("kClSupplyD").textContent = `在架箱 ${fmtNum(clS.online_box_cnt)} · 残箱箱 ${fmtNum(clS.canxiang_box_cnt)} · 库存 ${fmtNum(clS.total_stock)}`;
+      } else {
+        $("kClSupply").textContent = "—";
+        $("kClSupplyD").textContent = "箱 —";
+      }
+    }
+    return { yfsT, clT, yfsMain, clMain };
+  }
+
+  async function loadPartitionRefs() {
+    try {
+      const r = await fetch("/references/partition-tables.json");
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      const rows = (j.minghe_tables || []).slice(0, 30);
+      $("refBadge").textContent = `${rows.length} 条明盒相关`;
+      const body = rows.map(row => `<tr>
+        <td>${row["分区ID"] || ""}</td>
+        <td>${row["看板分区"] || ""}</td>
+        <td>${row["模块/图表名"] || ""}</td>
+        <td>${row["物理表（库.表）"] || row["BI表（中文）"] || ""}</td>
+        <td>${row["权限状态"] || ""}</td>
+        <td>${row["优先级"] || ""}</td>
+      </tr>`).join("");
+      $("wrap_tbl_ref").innerHTML = `<table class="data-table">
+        <thead><tr><th>分区</th><th>看板分区</th><th>模块</th><th>物理表/BI</th><th>权限</th><th>优先级</th></tr></thead>
+        <tbody>${body || "<tr><td colspan=6>无摘录</td></tr>"}</tbody>
+      </table>`;
+    } catch (e) {
+      if ($("refBadge")) $("refBadge").textContent = "未加载";
+      if ($("wrap_tbl_ref")) $("wrap_tbl_ref").innerHTML = `<div style="padding:12px;color:#6b7280;">无法读取模板摘录：${e.message}</div>`;
+    }
+  }
+
+  function renderAll(payload) {
+    let trend = [];
+    let main = [];
+    let cmp = [];
+
+    if (Array.isArray(payload)) {
+      trend = payload.map(enrich);
+      // 若含 period_tag 则分流
+      if (trend.some(r => r.period_tag)) {
+        main = trend.filter(r => r.period_tag === "main").map(enrich);
+        cmp = trend.filter(r => r.period_tag === "cmp").map(enrich);
+        trend = trend.filter(r => !r.period_tag && r.log_date).map(enrich);
+      }
+    } else if (payload && typeof payload === "object") {
+      trend = (payload.trend || payload.mls_trend || []).concat(payload.jx_trend || []).map(enrich);
+      if (payload.mls_trend && payload.jx_trend) {
+        trend = payload.mls_trend.concat(payload.jx_trend).map(enrich);
+      }
+      main = (payload.main || []).map(enrich);
+      cmp = (payload.cmp || []).map(enrich);
+      if (payload.data && payload.data.result) {
+        return renderAll(payload.data.result);
+      }
+      if (payload.result) return renderAll(payload.result);
+    }
+
+    const mlsT = trend.filter(r => String(r.biz || r.item_type_cn || "").includes("魔力")).sort((a,b)=>String(a.log_date).localeCompare(String(b.log_date)));
+    const jxT = trend.filter(r => String(r.biz || r.item_type_cn || "").includes("惊喜")).sort((a,b)=>String(a.log_date).localeCompare(String(b.log_date)));
+
+    const hasMinghePayload = !!(payload && (payload.minghe_trend || payload.minghe_main || payload.minghe_supply));
+    if (!mlsT.length && !jxT.length && !main.length && !hasMinghePayload) {
+      $("loadStatus").textContent = "未识别到有效行，请检查 JSON";
+      return;
+    }
+    if (hasMinghePayload || (payload && payload.minghe_trend)) {
+      try { renderMinghe(payload); } catch (err) { console.error("minghe render", err); }
+    }
+
+    const labM = mlsT.map(r => labelDate(r.log_date));
+    const labJ = jxT.map(r => labelDate(r.log_date));
+
+    if (mlsT.length) {
+      try {
+        singleAxis("c_mls_gmv", "ph_mls_gmv", labM, "GMV", mlsT.map(r=>r.gmv), COLORS.gmv);
+        dualAxis("c_mls_ctr", "ph_mls_ctr", labM, "曝光PV", mlsT.map(r=>r.show_pv), "PV_CTR", mlsT.map(r=>r.pv_ctr), COLORS.primary, COLORS.amber, true);
+        dualAxis("c_mls_buyer", "ph_mls_buyer", labM, "买家数", mlsT.map(r=>r.buyer_cnt), "UV_CVR", mlsT.map(r=>r.uv_cvr), COLORS.primary, COLORS.amber, true);
+        singleAxis("c_mls_aov", "ph_mls_aov", labM, "客单价", mlsT.map(r=>r.aov), COLORS.primary);
+      } catch (err) { console.error("mls charts", err); }
+      fillDataTable("wrap_tbl_mls", "tbl_mls_n", mlsT);
+    } else {
+      fillDataTable("wrap_tbl_mls", "tbl_mls_n", []);
+    }
+    if (jxT.length) {
+      try {
+        singleAxis("c_jx_gmv", "ph_jx_gmv", labJ, "GMV", jxT.map(r=>r.gmv), COLORS.gmv);
+        dualAxis("c_jx_ctr", "ph_jx_ctr", labJ, "曝光PV", jxT.map(r=>r.show_pv), "PV_CTR", jxT.map(r=>r.pv_ctr), COLORS.primary, COLORS.amber, true);
+        dualAxis("c_jx_cvr", "ph_jx_cvr", labJ, "PV_CVR", jxT.map(r=>r.pv_cvr), "曝光PV", jxT.map(r=>r.show_pv), COLORS.primary, COLORS.amber, false);
+        singleAxis("c_jx_gpm", "ph_jx_gpm", labJ, "GPM", jxT.map(r=>r.gpm), COLORS.primary);
+      } catch (err) { console.error("jx charts", err); }
+      fillDataTable("wrap_tbl_jx", "tbl_jx_n", jxT);
+    } else {
+      fillDataTable("wrap_tbl_jx", "tbl_jx_n", []);
+    }
+
+    // KPI：优先用 main/cmp 汇总行；否则用主日期窗内趋势切片（buyer 会偏大，提示）
+    function pickBiz(rows, bizKey) {
+      return rows.filter(r => String(r.biz || "").includes(bizKey));
+    }
+
+    let mlsMainM, mlsCmpM, jxMainM, jxCmpM;
+    if (main.length) {
+      const mm = pickBiz(main, "魔力")[0];
+      const jm = pickBiz(main, "惊喜")[0];
+      mlsMainM = mm ? enrich(mm) : null;
+      jxMainM = jm ? enrich(jm) : null;
+      // period row already aggregated — recompute rates
+      if (mlsMainM) {
+        const show = mlsMainM.show_pv, click = mlsMainM.click_pv, gmv = mlsMainM.gmv, b = mlsMainM.buyer_cnt, u = mlsMainM.show_uv, o = mlsMainM.ord_sku_num;
+        mlsMainM = { gmv, show_pv: show, buyer_cnt: b, uv_cvr: u?b/u:null, gpm: show?gmv/show*1000:null, aov: b?gmv/b:null, pv_ctr: show?click/show:null };
+      }
+      if (jxMainM) {
+        const show = jxMainM.show_pv, gmv = jxMainM.gmv, b = jxMainM.buyer_cnt, u = jxMainM.show_uv, o = jxMainM.ord_sku_num, click = jxMainM.click_pv;
+        jxMainM = { gmv, show_pv: show, gpm: show?gmv/show*1000:null, uv_cvr: u?b/u:null, pv_ctr: show?click/show:null, pv_cvr: show?o/show:null };
+      }
+    } else {
+      // slice trend by main dates if provided
+      const m0 = toLogDate(val("mainStart") || ""), m1 = toLogDate(val("mainEnd") || "");
+      const slice = (rows) => (!m0||!m1) ? rows : rows.filter(r => r.log_date >= m0 && r.log_date <= m1);
+      mlsMainM = periodMetrics(slice(mlsT));
+      jxMainM = periodMetrics(slice(jxT));
+    }
+    if (cmp.length) {
+      const mc = pickBiz(cmp, "魔力")[0];
+      const jc = pickBiz(cmp, "惊喜")[0];
+      mlsCmpM = mc ? (() => { const r=enrich(mc); const show=r.show_pv,gmv=r.gmv,b=r.buyer_cnt,u=r.show_uv; return {gmv, uv_cvr:u?b/u:null, show_pv:show, gpm:show?gmv/show*1000:null}; })() : null;
+      jxCmpM = jc ? (() => { const r=enrich(jc); const show=r.show_pv,gmv=r.gmv; return {gmv, gpm:show?gmv/show*1000:null, show_pv:show}; })() : null;
+    } else {
+      const c0 = toLogDate(val("cmpStart") || ""), c1 = toLogDate(val("cmpEnd") || "");
+      const slice = (rows) => (!c0||!c1) ? [] : rows.filter(r => r.log_date >= c0 && r.log_date <= c1);
+      mlsCmpM = periodMetrics(slice(mlsT));
+      jxCmpM = periodMetrics(slice(jxT));
+    }
+
+    $("kMlsGmv").textContent = fmtNum(mlsMainM && mlsMainM.gmv);
+    $("kJxGmv").textContent = fmtNum(jxMainM && jxMainM.gmv);
+    $("kMlsCvr").textContent = fmtPct(mlsMainM && mlsMainM.uv_cvr);
+    $("kJxGpm").textContent = fmtGpm(jxMainM && jxMainM.gpm);
+    setWow("kMlsGmvD", mlsMainM && mlsMainM.gmv, mlsCmpM && mlsCmpM.gmv);
+    setWow("kJxGmvD", jxMainM && jxMainM.gmv, jxCmpM && jxCmpM.gmv);
+    setWow("kMlsCvrD", mlsMainM && mlsMainM.uv_cvr, mlsCmpM && mlsCmpM.uv_cvr);
+    setWow("kJxGpmD", jxMainM && jxMainM.gpm, jxCmpM && jxCmpM.gpm);
+
+    // daily page
+    $("dMlsGmv").textContent = fmtNum(mlsMainM && mlsMainM.gmv);
+    $("dMlsShow").textContent = fmtNum(mlsMainM && mlsMainM.show_pv);
+    $("dJxGmv").textContent = fmtNum(jxMainM && jxMainM.gmv);
+    $("dJxGpm").textContent = fmtGpm(jxMainM && jxMainM.gpm);
+    setWow("dMlsGmvD", mlsMainM && mlsMainM.gmv, mlsCmpM && mlsCmpM.gmv);
+    setWow("dMlsShowD", mlsMainM && mlsMainM.show_pv, mlsCmpM && mlsCmpM.show_pv);
+    setWow("dJxGmvD", jxMainM && jxMainM.gmv, jxCmpM && jxCmpM.gmv);
+    setWow("dJxGpmD", jxMainM && jxMainM.gpm, jxCmpM && jxCmpM.gpm);
+
+    // day structure bars from last trend day
+    const lastM = mlsT[mlsT.length - 1];
+    const lastJ = jxT[jxT.length - 1];
+    if (lastM) {
+      showCanvas("ph_day_mls", "c_day_mls");
+      destroyChart("c_day_mls");
+      charts["c_day_mls"] = new Chart($("c_day_mls"), {
+        type: "bar",
+        data: {
+          labels: ["曝光PV", "买家数", "GMV"],
+          datasets: [{ data: [lastM.show_pv, lastM.buyer_cnt, lastM.gmv], backgroundColor: [COLORS.primary, COLORS.teal, COLORS.gmv] }],
+        },
+        options: { plugins: { legend: { display: false } } },
+      });
+    }
+    if (lastJ) {
+      showCanvas("ph_day_jx", "c_day_jx");
+      destroyChart("c_day_jx");
+      charts["c_day_jx"] = new Chart($("c_day_jx"), {
+        type: "bar",
+        data: {
+          labels: ["曝光PV", "GPM", "GMV"],
+          datasets: [{ data: [lastJ.show_pv, lastJ.gpm, lastJ.gmv], backgroundColor: [COLORS.primary, COLORS.amber, COLORS.gmv] }],
+        },
+        options: { plugins: { legend: { display: false } } },
+      });
+    }
+
+    // activity charts: combined GMV
+    if (mlsT.length || jxT.length) {
+      const labels = labM.length >= labJ.length ? labM : labJ;
+      const mapM = Object.fromEntries(mlsT.map(r => [labelDate(r.log_date), r]));
+      const mapJ = Object.fromEntries(jxT.map(r => [labelDate(r.log_date), r]));
+      dualAxis("c_act_gmv", "ph_act_gmv", labels,
+        "魔力赏GMV", labels.map(d => (mapM[d]||{}).gmv ?? null),
+        "惊喜赏GMV", labels.map(d => (mapJ[d]||{}).gmv ?? null),
+        COLORS.primary, COLORS.teal);
+      dualAxis("c_act_eff", "ph_act_eff", labels,
+        "魔力赏PV_CTR", labels.map(d => (mapM[d]||{}).pv_ctr ?? null),
+        "惊喜赏GPM", labels.map(d => (mapJ[d]||{}).gpm ?? null),
+        COLORS.amber, COLORS.gmv);
+    }
+
+    const mhN = ((payload && payload.minghe_trend) || []).length;
+    $("loadStatus").textContent = `已载入 趋势魔力赏${mlsT.length}天 / 惊喜赏${jxT.length}天` + (mhN ? ` / 明盒${mhN}行` : "");
+
+    LAST = {
+      mlsMain: mlsMainM,
+      jxMain: jxMainM,
+      mlsCmp: mlsCmpM,
+      jxCmp: jxCmpM,
+      mlsT,
+      jxT,
+    };
+    // 补齐 main 行可能缺的衍生字段
+    function ensureRates(m) {
+      if (!m) return m;
+      const show = Number(m.show_pv || 0), click = Number(m.click_pv || 0), gmv = Number(m.gmv || 0);
+      const buyer = Number(m.buyer_cnt || 0), uv = Number(m.show_uv || 0), ord = Number(m.ord_sku_num || 0);
+      return {
+        ...m,
+        show_pv: show, click_pv: click, gmv, buyer_cnt: buyer, show_uv: uv, ord_sku_num: ord,
+        pv_ctr: m.pv_ctr != null ? m.pv_ctr : (show ? click / show : null),
+        uv_cvr: m.uv_cvr != null ? m.uv_cvr : (uv ? buyer / uv : null),
+        pv_cvr: m.pv_cvr != null ? m.pv_cvr : (show ? ord / show : null),
+        gpm: m.gpm != null ? m.gpm : (show ? gmv / show * 1000 : null),
+        aov: m.aov != null ? m.aov : (buyer ? gmv / buyer : null),
+      };
+    }
+    LAST.mlsMain = ensureRates(LAST.mlsMain);
+    LAST.jxMain = ensureRates(LAST.jxMain);
+    LAST.mlsCmp = ensureRates(LAST.mlsCmp);
+    LAST.jxCmp = ensureRates(LAST.jxCmp);
+    buildInsightChips(LAST.mlsMain, LAST.jxMain, LAST.mlsCmp, LAST.jxCmp);
+    generateWeeklyCopy();
+  }
+
+  $("btnGenReport").onclick = () => generateWeeklyCopy();
+  $("btnRegenReport").onclick = () => generateWeeklyCopy();
+  ["mainStart","mainEnd","cmpStart","cmpEnd","trendStart","trendEnd"].forEach(id => {
+    const el = $(id);
+    if (el) el.addEventListener("change", updateBanner);
+  });
+  document.querySelectorAll('input[name="cate"]').forEach(el => el.addEventListener("change", updateBanner));
+  updateBanner();
+
+  $("btnLoadJson").onclick = () => {
+    const raw = val("jsonIn");
+    if (!raw) { alert("请先粘贴 JSON"); return; }
+    try {
+      const data = JSON.parse(raw);
+      renderAll(data);
+    } catch (e) {
+      alert("JSON 解析失败：" + e.message);
+    }
+  };
+
+  function setFetchHint(msg, busy) {
+    const el = $("fetchHint");
+    el.style.display = msg ? "block" : "none";
+    el.textContent = msg || "";
+    const btn = $("btnAutoFetch");
+    btn.disabled = !!busy;
+    btn.style.opacity = busy ? "0.65" : "1";
+    btn.textContent = busy ? "取数中…" : "一键取数填图";
+  }
+
+  $("btnAutoFetch").onclick = async () => {
+    if (!val("trendStart") || !val("trendEnd")) {
+      alert("请先填趋势起止，或点「按锚点填本周」再「填 56 天趋势窗」");
+      return;
+    }
+    if (!val("dimDate")) {
+      $("dimDate").value = val("trendEnd") || val("mainEnd");
+    }
+    const payload = {
+      trendStart: val("trendStart"),
+      trendEnd: val("trendEnd"),
+      mainStart: val("mainStart"),
+      mainEnd: val("mainEnd"),
+      cmpStart: val("cmpStart"),
+      cmpEnd: val("cmpEnd"),
+      dimDate: val("dimDate"),
+      cates: selectedCates(),
+      spus: val("actSpus"),
+    };
+    setFetchHint("正在请求本地服务 → Adhoc（56 天趋势可能要 1–3 分钟，请稍候）…", true);
+    $("loadStatus").textContent = "取数中…";
+    try {
+      const resp = await fetch("/api/board", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const raw = await resp.text();
+      let j;
+      try { j = JSON.parse(raw); } catch (_) {
+        throw new Error("本地服务无响应。请先双击「启动看板.bat」，用浏览器打开 http://127.0.0.1:8765/ （不要直接打开 HTML 文件）");
+      }
+      if (!j.ok) throw new Error(j.error || "取数失败");
+      const data = j.data || {};
+      const meta = data.meta || {};
+      if (meta.dim) {
+        // 回写实际使用的属性维分区日 yyyy-mm-dd
+        const d = String(meta.dim);
+        if (d.length === 8) $("dimDate").value = `${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}`;
+      }
+      if (!((data.trend || []).length || (data.main || []).length || (data.minghe_trend || []).length || (data.minghe_supply || []).length || (data.minghe_main || []).length)) {
+        throw new Error("查询成功但无行数据。若勾选了类目，属性维当天可能尚未产出，请取消类目或把属性维分区日改成有数的昨天。若是明盒，请确认一番赏/磁力赏相关表权限。");
+      }
+      renderAll(data);
+      const warn = meta.warning ? `（${meta.warning}）` : "";
+      const mw = meta.minghe_warning ? ` 明盒：${meta.minghe_warning}` : "";
+      setFetchHint(`取数完成，图表已更新。属性维用 ${meta.dim || "—"} ${warn}${mw}`, false);
+      $("loadStatus").textContent = "自动取数成功";
+    } catch (e) {
+      setFetchHint("", false);
+      $("loadStatus").textContent = "自动取数失败";
+      alert("自动取数失败：\n" + e.message);
+    }
+  };
+
+  // 检测是否经本地服务打开
+  (async () => {
+    try {
+      const r = await fetch("/api/board", { method: "OPTIONS" });
+      if (r.ok || r.status === 204) {
+        setFetchHint("本地服务已连接，可直接「一键取数填图」。", false);
+      }
+    } catch (_) {
+      setFetchHint("未检测到本地服务：请双击同目录「启动看板.bat」，再在浏览器使用本页。", false);
+      $("fetchHint").style.color = "var(--amber)";
+    }
+    loadPartitionRefs();
+  })();
+
+  $("btnClear").onclick = () => {
+    [
+      ["ph_mls_gmv","c_mls_gmv"],["ph_mls_ctr","c_mls_ctr"],["ph_mls_buyer","c_mls_buyer"],["ph_mls_aov","c_mls_aov"],
+      ["ph_jx_gmv","c_jx_gmv"],["ph_jx_ctr","c_jx_ctr"],["ph_jx_cvr","c_jx_cvr"],["ph_jx_gpm","c_jx_gpm"],
+      ["ph_day_mls","c_day_mls"],["ph_day_jx","c_day_jx"],["ph_act_gmv","c_act_gmv"],["ph_act_eff","c_act_eff"],
+      ["ph_yfs_gmv","c_yfs_gmv"],["ph_yfs_buyer","c_yfs_buyer"],["ph_yfs_aov","c_yfs_aov"],["ph_yfs_ord","c_yfs_ord"],
+      ["ph_cl_gmv","c_cl_gmv"],["ph_cl_buyer","c_cl_buyer"],["ph_cl_aov","c_cl_aov"],["ph_cl_ord","c_cl_ord"],
+    ].forEach(([ph,c]) => showEmpty(ph,c));
+    fillDataTable("wrap_tbl_mls", "tbl_mls_n", []);
+    fillDataTable("wrap_tbl_jx", "tbl_jx_n", []);
+    fillMingheTable("wrap_tbl_yfs", "tbl_yfs_n", []);
+    fillMingheTable("wrap_tbl_cl", "tbl_cl_n", []);
+    ["kMlsGmv","kJxGmv","kMlsCvr","kJxGpm","dMlsGmv","dMlsShow","dJxGmv","dJxGpm","kYfsGmv","kClGmv","kYfsSupply","kClSupply"].forEach(id => { if ($(id)) $(id).textContent = "—"; });
+    ["kMlsGmvD","kJxGmvD","kMlsCvrD","kJxGpmD","dMlsGmvD","dMlsShowD","dJxGmvD","dJxGpmD","kYfsGmvD","kClGmvD","kYfsSupplyD","kClSupplyD"].forEach(id => { if ($(id)) { $(id).textContent = "环比 —"; $(id).className = "d"; } });
+    $("loadStatus").textContent = "已清空";
+  };
+
+  $("btnSave").onclick = () => {
+    const state = {
+      mainStart: val("mainStart"), mainEnd: val("mainEnd"),
+      cmpStart: val("cmpStart"), cmpEnd: val("cmpEnd"),
+      trendStart: val("trendStart"), trendEnd: val("trendEnd"),
+      dimDate: val("dimDate"), anchorDate: val("anchorDate"),
+      cates: selectedCates(),
+      wkAnalysis: $("wkAnalysis").value,
+      weekActions: val("weekActions"),
+      nextWeekPlan: val("nextWeekPlan"),
+      roiGate: val("roiGate"),
+      actName: val("actName"), actSpus: val("actSpus"), actAnalysis: val("actAnalysis"),
+    };
+    localStorage.setItem("shanglei_board_v1", JSON.stringify(state));
+    $("loadStatus").textContent = "条件已写入本机 localStorage";
+  };
+
+  // restore
+  try {
+    const raw = localStorage.getItem("shanglei_board_v1");
+    if (raw) {
+      const s = JSON.parse(raw);
+      ["mainStart","mainEnd","cmpStart","cmpEnd","trendStart","trendEnd","dimDate","anchorDate"].forEach(k => {
+        if (s[k]) $(k).value = s[k];
+      });
+      (s.cates || []).forEach(c => {
+        const el = document.querySelector(`input[name="cate"][value="${c}"]`);
+        if (el) el.checked = true;
+      });
+      if (s.wkAnalysis) $("wkAnalysis").value = s.wkAnalysis;
+      if (s.weekActions) $("weekActions").value = s.weekActions;
+      if (s.nextWeekPlan) $("nextWeekPlan").value = s.nextWeekPlan;
+      if (s.roiGate) $("roiGate").value = s.roiGate;
+      if (s.actName) $("actName").value = s.actName;
+      if (s.actSpus) $("actSpus").value = s.actSpus;
+      if (s.actAnalysis) $("actAnalysis").value = s.actAnalysis;
+    }
+  } catch (_) {}
+  updateBanner();
+})();
+</script>
+</body>
+</html>
