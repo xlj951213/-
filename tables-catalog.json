@@ -1,0 +1,656 @@
+{
+  "version": 1,
+  "source": "赏类个人看板-分区与底表填写模板.xlsx sheet 02-底表字段填写",
+  "query": {
+    "api": "https://berserker.bilibili.co/api/adhoc/outer/v2/sql/execute",
+    "script": "数据查询/scripts/adhoc.py",
+    "config": "数据查询/adhoc-config.json 或环境变量 ADHOC_USERNAME/ADHOC_TOKEN",
+    "partition_required": "log_date='yyyymmdd'；小时表另加 log_hour",
+    "cloud_agent": "公网解析不了 berserker.bilibili.co，Cloud Agent 只能查目录不能跑 SQL"
+  },
+  "intent_index": [
+    {
+      "ask": "魔力赏/惊喜赏 曝光点击GMV UV 全渠道",
+      "hive": "bi_mall.dwd_blindbox_flow_ord_a_d",
+      "filter": "item_type_cn IN ('魔力赏','惊喜赏')",
+      "perm": "有权限"
+    },
+    {
+      "ask": "魔力赏频道页每日曝光/曝光UV",
+      "hive": "bi_mall.dwd_blindbox_flow_ord_a_d",
+      "filter": "item_type_cn='魔力赏' AND biz2='商城魔力赏频道'（枚举请先 DISTINCT biz2）",
+      "perm": "有权限"
+    },
+    {
+      "ask": "新老客访问/支付人群",
+      "hive": "bi_mall.ads_mall_box_flow_ord_d / bi_mall.dws_mls_user_gmv_a",
+      "filter": null,
+      "perm": "无权限·C4暂不申请"
+    },
+    {
+      "ask": "一番赏/磁力赏 GMV",
+      "hive": "bi_mall.dwd_ichiban_sub_ord_a_d × dim_ichiban_iteminfo",
+      "filter": "sale_type_name；GMV=pay_amt；无曝光",
+      "perm": "订单表无权限·C4"
+    },
+    {
+      "ask": "Banner / 弹窗 曝光转化",
+      "hive": null,
+      "filter": "清单里没有物理表/资源位/埋点，不要搜历史对话",
+      "perm": "口径缺失"
+    },
+    {
+      "ask": "出清子品反查在线父品",
+      "hive": "dim_clear_out_sku_list × item_blindbox_draw_expect_a_hr × dim_blindbox_item_onsale",
+      "filter": "is_lastest_version=1，取当天最大 log_hour",
+      "perm": "有权限"
+    }
+  ],
+  "tables": [
+    {
+      "partition": "B",
+      "area": "流量效率与场域归因",
+      "module": "SPU按日·全渠道vs天马",
+      "bi_name": "盲盒全链路流量效率",
+      "hive": "bi_mall.dwd_blindbox_flow_ord_a_d",
+      "dims": "log_date, item_id, biz1, biz2",
+      "metrics": "item_show_pv, item_click_pv, ord_sku_num, gmv",
+      "perm": "有权限",
+      "priority": "P0"
+    },
+    {
+      "partition": "B",
+      "area": "流量效率与场域归因",
+      "module": "实时曝光（待接入）",
+      "bi_name": "盲盒全链路流量效率-实时曝光UV",
+      "hive": "bi_mall.dwd_blindbox_show_flow_ord_i_d",
+      "dims": "待填",
+      "metrics": "item_show_pv 等",
+      "perm": "无权限;·C4暂不申请",
+      "priority": "P0"
+    },
+    {
+      "partition": "B",
+      "area": "流量效率与场域归因",
+      "module": "商详页流量",
+      "bi_name": "会员购商详页流量数据",
+      "hive": "bi_mall.dwd_flow_item_detail_i_d",
+      "dims": "item, 页面/事件, 日期小时",
+      "metrics": "PV/UV等商详流量",
+      "perm": "无权限·待需求再申请",
+      "priority": "P0"
+    },
+    {
+      "partition": "A",
+      "area": "经营总览与目标",
+      "module": "目标进度总览",
+      "bi_name": "魔力赏目标追踪",
+      "hive": null,
+      "dims": null,
+      "metrics": null,
+      "perm": "待填",
+      "priority": "P0"
+    },
+    {
+      "partition": "A",
+      "area": "经营总览与目标",
+      "module": "魔力赏转化漏斗（日）",
+      "bi_name": "魔力赏转化报表",
+      "hive": "bi_mall.ads_mall_box_flow_ord_d",
+      "dims": "data_date",
+      "metrics": "visit_uv/pv, box_new/old_visit_*, pay_mid_cnt, new/old_pay_mid_cnt",
+      "perm": "无权限;·C4暂不申请",
+      "priority": "P0"
+    },
+    {
+      "partition": "A",
+      "area": "经营总览与目标",
+      "module": "实时销售",
+      "bi_name": "魔力赏实时销售",
+      "hive": null,
+      "dims": null,
+      "metrics": null,
+      "perm": "待填",
+      "priority": "P0"
+    },
+    {
+      "partition": "A",
+      "area": "经营总览与目标",
+      "module": "核心数据自助",
+      "bi_name": "魔力赏核心数据自…",
+      "hive": null,
+      "dims": null,
+      "metrics": null,
+      "perm": "待填",
+      "priority": "P1"
+    },
+    {
+      "partition": "B",
+      "area": "流量效率与场域归因",
+      "module": "业务归因",
+      "bi_name": "魔力赏业务归因",
+      "hive": null,
+      "dims": null,
+      "metrics": null,
+      "perm": "待填",
+      "priority": "P0"
+    },
+    {
+      "partition": "B",
+      "area": "流量效率与场域归因",
+      "module": "大促流量",
+      "bi_name": "FY26大促流量",
+      "hive": null,
+      "dims": null,
+      "metrics": null,
+      "perm": "待填",
+      "priority": "P1"
+    },
+    {
+      "partition": "A",
+      "area": "经营总览与目标",
+      "module": "魔力赏订单明细（核心事实）",
+      "bi_name": "魔力赏订单明细",
+      "hive": "bi_mall.dwd_blind_box_ord_mid_sku_a_d",
+      "dims": "pay_time, mid, order_id, blind_box_id, box_item_id, sub_sku_id, status, get_way, open_source, is_live_ord, is_recycle",
+      "metrics": "pay_money_rmb, box_item_money_rmb, discount_money_mix, share_express_money, no_tax_cost_price, cost_price",
+      "perm": "无权限;·C4暂不申请",
+      "priority": "P0"
+    },
+    {
+      "partition": "A",
+      "area": "经营总览与目标",
+      "module": "日期周维",
+      "bi_name": "日期维表",
+      "hive": "bi_mall.dim_calendardate_week",
+      "dims": "日历日, 周, 周起止, 是否周末等（以实探为准）",
+      "metrics": "维表",
+      "perm": "有权限",
+      "priority": "P1"
+    },
+    {
+      "partition": "A",
+      "area": "经营总览与目标",
+      "module": "每日新老客支付",
+      "bi_name": "魔力赏每日新老客支付",
+      "hive": "bi_mall.dws_mls_user_gmv_a",
+      "dims": "日期, 新老客标识",
+      "metrics": "支付GMV/用户/订单等（实探）",
+      "perm": "无权限·待需求再申请",
+      "priority": "P0"
+    },
+    {
+      "partition": "C",
+      "area": "商品供给与生命周期",
+      "module": "魔力赏可售商品日历",
+      "bi_name": "魔力赏可售商品（自20200324）",
+      "hive": "bi_mall.dim_blindbox_item_onsale",
+      "dims": "data_date, item_id, item_name, status, sub_status, status_type",
+      "metrics": "（状态维表，无金额指标）",
+      "perm": "有权限",
+      "priority": "P0"
+    },
+    {
+      "partition": "C",
+      "area": "商品供给与生命周期",
+      "module": "惊喜赏新增箱",
+      "bi_name": "惊喜赏新增箱记录",
+      "hive": null,
+      "dims": null,
+      "metrics": null,
+      "perm": "待填",
+      "priority": "P1"
+    },
+    {
+      "partition": "C",
+      "area": "商品供给与生命周期",
+      "module": "明盒明细",
+      "bi_name": "明盒商品明细",
+      "hive": null,
+      "dims": null,
+      "metrics": null,
+      "perm": "待填",
+      "priority": "P1"
+    },
+    {
+      "partition": "C",
+      "area": "商品供给与生命周期",
+      "module": "出清进度",
+      "bi_name": "FY26-H2-赏类出清",
+      "hive": null,
+      "dims": null,
+      "metrics": null,
+      "perm": "待填",
+      "priority": "P2"
+    },
+    {
+      "partition": "D",
+      "area": "玩法权益与营销费率",
+      "module": "兑换中心兑换记录",
+      "bi_name": "魔力赏兑换中心兑换记录",
+      "hive": "bi_mall.dwd_blind_exchange_box_id_a_d",
+      "dims": "blind_box_id, uid, activity_id, serial_no, goods_id, biz_id, status, exchange_time, open_source, goods_uniq_value",
+      "metrics": "price, count",
+      "perm": "无权限;·C4暂不申请",
+      "priority": "P0"
+    },
+    {
+      "partition": "D",
+      "area": "玩法权益与营销费率",
+      "module": "合成进阶活动配置",
+      "bi_name": "魔力赏合成进阶任务维度表",
+      "hive": "bi_mall.dim_blind_exchange_activity",
+      "dims": "activity_id, title, start_time, end_time, channel, type, status, operator",
+      "metrics": "（配置维；规则在rule/ext）",
+      "perm": "有权限",
+      "priority": "P1"
+    },
+    {
+      "partition": "D",
+      "area": "玩法权益与营销费率",
+      "module": "购后返",
+      "bi_name": "盲盒购后返",
+      "hive": null,
+      "dims": null,
+      "metrics": null,
+      "perm": "待填",
+      "priority": "P1"
+    },
+    {
+      "partition": "D",
+      "area": "玩法权益与营销费率",
+      "module": "定向券",
+      "bi_name": "抽赏记录定向券",
+      "hive": null,
+      "dims": null,
+      "metrics": null,
+      "perm": "待填",
+      "priority": "P2"
+    },
+    {
+      "partition": "D",
+      "area": "玩法权益与营销费率",
+      "module": "权益卡",
+      "bi_name": "权益卡使用明细",
+      "hive": null,
+      "dims": null,
+      "metrics": null,
+      "perm": "待填",
+      "priority": "P2"
+    },
+    {
+      "partition": "D",
+      "area": "玩法权益与营销费率",
+      "module": "限制进魔",
+      "bi_name": "普通商品限制进魔…",
+      "hive": null,
+      "dims": null,
+      "metrics": null,
+      "perm": "待填",
+      "priority": "P2"
+    },
+    {
+      "partition": "E",
+      "area": "内容与私域渠道",
+      "module": "直播带货",
+      "bi_name": "盲盒直播带货",
+      "hive": null,
+      "dims": null,
+      "metrics": null,
+      "perm": "待填",
+      "priority": "P1"
+    },
+    {
+      "partition": "E",
+      "area": "内容与私域渠道",
+      "module": "UP主监控",
+      "bi_name": "直播UP主监控",
+      "hive": null,
+      "dims": null,
+      "metrics": null,
+      "perm": "待填",
+      "priority": "P1"
+    },
+    {
+      "partition": "E",
+      "area": "内容与私域渠道",
+      "module": "社群GMV",
+      "bi_name": "赏类社群GMV",
+      "hive": null,
+      "dims": null,
+      "metrics": null,
+      "perm": "待填",
+      "priority": "P1"
+    },
+    {
+      "partition": "F",
+      "area": "库存履约与盒柜",
+      "module": "一番赏/明盒订单明细",
+      "bi_name": "一番赏订单明细",
+      "hive": "bi_mall.dwd_ichiban_sub_ord_a_d",
+      "dims": "order_id, mid, item_id, sub_item_id, sku_id, sub_sku_id, ip_name, box_id, pay_time, ctime, status, is_takebox, type, rsrc_order_type",
+      "metrics": "sku_num, item_price, market_price, item_amt, pay_amt, cost_price, no_tax_cost_pirce",
+      "perm": "无权限;·C4暂不申请",
+      "priority": "P2"
+    },
+    {
+      "partition": "F",
+      "area": "库存履约与盒柜",
+      "module": "一番赏库存",
+      "bi_name": "一番赏库存管理",
+      "hive": null,
+      "dims": null,
+      "metrics": null,
+      "perm": "待填",
+      "priority": "P2"
+    },
+    {
+      "partition": "F",
+      "area": "库存履约与盒柜",
+      "module": "盒柜寄售",
+      "bi_name": "魔力赏盒柜寄售",
+      "hive": null,
+      "dims": null,
+      "metrics": null,
+      "perm": "待填",
+      "priority": "P2"
+    },
+    {
+      "partition": "F",
+      "area": "库存履约与盒柜",
+      "module": "出库视角交易明细",
+      "bi_name": "出库视角交易明细（供应链）",
+      "hive": "bili_open.dwd_supply_trad_ord_sub_sku_overview_a_d",
+      "dims": "delivery_order_id, order_id, mid, pay_time, rpad_time, draw_time, biz_order_type, rsrc_order_type, sale_type, item_id, sub_sku_id, order_status, scene",
+      "metrics": "item_amt, dscnt_ttl_amt, express_amt, sub_sku_price, exch_src_sub_sku_amt, exch_no_tax_cost_amt, exch_cost_amt, sub_sku_num",
+      "perm": "有权限",
+      "priority": "P0"
+    },
+    {
+      "partition": "F",
+      "area": "库存履约与盒柜",
+      "module": "魔力赏待履约",
+      "bi_name": "魔力赏待履约",
+      "hive": null,
+      "dims": null,
+      "metrics": null,
+      "perm": "待填",
+      "priority": "P2"
+    },
+    {
+      "partition": "G",
+      "area": "毛利健康与风险",
+      "module": "净毛利拆解",
+      "bi_name": "魔力赏净毛利额拆解",
+      "hive": null,
+      "dims": null,
+      "metrics": null,
+      "perm": "待填",
+      "priority": "P2"
+    },
+    {
+      "partition": "G",
+      "area": "毛利健康与风险",
+      "module": "端盒风险用户",
+      "bi_name": "明盒端盒风险用户",
+      "hive": null,
+      "dims": null,
+      "metrics": null,
+      "perm": "待填",
+      "priority": "P2"
+    },
+    {
+      "partition": "D",
+      "area": "玩法权益与营销费率",
+      "module": "魔晶·枚举维表（类型/券名映射）",
+      "bi_name": "魔晶资产领用明细250117_枚举值",
+      "hive": "bi_mall.bi_mkt_blindbox_coupon_send_gy",
+      "dims": "data_type, coupon_id, benefit_type, coupon_name, biz_name_1, biz_name_2, coupon_name_ys, biz_name_ys",
+      "metrics": "无量级；仅维度",
+      "perm": "有权限",
+      "priority": "P1"
+    },
+    {
+      "partition": "D",
+      "area": "玩法权益与营销费率",
+      "module": "魔晶券发放/领取·使用流水",
+      "bi_name": "营销魔晶券发放分析",
+      "hive": "bi_mall.magic_crystal_coupon_code_grant",
+      "dims": "mid, coupon_id, coupon_code_id, coupon_code_name, coupon_name, show_name, receice_time, activity_id, scene_name, source_name, grant_channel, grant_reason_type",
+      "metrics": "total_amount, remain_amount, use_amount, is_new_customer",
+      "perm": "无权限;·C4暂不申请",
+      "priority": "P0"
+    },
+    {
+      "partition": "D",
+      "area": "玩法权益与营销费率",
+      "module": "魔晶/券属性维表",
+      "bi_name": "魔晶及魔津贴维度表",
+      "hive": "bi_mall.dim_blindbox_coupon_a_d",
+      "dims": "coupon_id, coupon_name, show_name, coupon_type, activity_id, external_code_type, grant_channel, grant_reason_type, effect_status, use_status, deleted",
+      "metrics": "discount, discount_condition, return_percent, provide_num, max_num_per_user（券配置面额，非领取流水）",
+      "perm": "无权限;·C4暂不申请",
+      "priority": "P1"
+    },
+    {
+      "partition": "D",
+      "area": "玩法权益与营销费率",
+      "module": "虚拟进阶·魔晶/魔津贴使用分摊",
+      "bi_name": "子sku粒度虚拟进阶魔晶/魔津贴分摊使用明细",
+      "hive": "bi_mall.dwd_blindbox_virtual_exchange_ord_dicount_a_d",
+      "dims": "log_date, pay_time, mid, order_id, blind_box_id, sub_sku_id, coupon_id, coupon_code_id, status",
+      "metrics": "split_mj_use_amt, split_mjt_use_amt, split_total_use_amt, ord_sku_num",
+      "perm": "有权限",
+      "priority": "P0"
+    },
+    {
+      "partition": "C",
+      "area": "商品供给与生命周期",
+      "module": "出清SKU名单",
+      "bi_name": "出清sku表",
+      "hive": "bi_mall.dim_clear_out_sku_list",
+      "dims": "team_type, sku_id, one_item_id, blindbox_target, on_sale_time, jiti_tag, chuqing_type",
+      "metrics": "cost_price, sale_rate",
+      "perm": "有权限",
+      "priority": "P0"
+    },
+    {
+      "partition": "C",
+      "area": "商品供给与生命周期",
+      "module": "商品维度出清/计提",
+      "bi_name": "商品维度出清",
+      "hive": "bi_mall.dwd_blind_box_accrual_deadline_item_a_d",
+      "dims": "box_item_id, sub_item_id, sub_sku_id, sub_item_type, week_id, year_date_week, data_date, biz_catename_lv1/2/3, accrual_deadline_type",
+      "metrics": "accrual_deadline",
+      "perm": "有权限",
+      "priority": "P1"
+    },
+    {
+      "partition": "C",
+      "area": "商品供给与生命周期",
+      "module": "魔力赏出清目标进度",
+      "bi_name": "魔力赏出清目标进度",
+      "hive": "bi_mall.ads_blind_mgt_delivery_daily_repo_a_d",
+      "dims": "delivery_date, delivery_month, module",
+      "metrics": "blindbox_no_tax_cost_amt, blindbox_draw/exch_no_tax_cost_amt, month累计, blin_month_goal_amt_rate, profit_recycle, saveloss, month_goal_amt, year_goal_amt",
+      "perm": "有权限",
+      "priority": "P0"
+    },
+    {
+      "partition": "G",
+      "area": "毛利健康与风险",
+      "module": "商品维度抽盒毛利率",
+      "bi_name": "商品维度抽盒毛利率_观远数据集_专用",
+      "hive": "bi_mall.bi_blind_box_ord_mid_sku_gy",
+      "dims": "dt, parent_spu, parent_spu_name, is_live_order",
+      "metrics": "gmv, product_amount, discount_amount, tax_excl_*, cost, pay_user_count, draw_count, shared_shipping_fee, missing_net_gross_profit_amount, gross_margin_standard",
+      "perm": "有权限",
+      "priority": "P0"
+    },
+    {
+      "partition": "C",
+      "area": "商品供给与生命周期",
+      "module": "魔力赏属性维表",
+      "bi_name": "魔力赏属性维表",
+      "hive": "bi_mall.dim_box_item_property",
+      "dims": "item_id, item_name, blindbox_cate_name, biz_catename_lv1/2/3, ip_type, top_item_type, box_ip_name, on_sale_time, off_sale_time, is_newuser_limit",
+      "metrics": "item_price, top_3/2/1_ratio, price_*_diff, item_*_cnt, max_price_diff, recyclable_status",
+      "perm": "有权限",
+      "priority": "P0"
+    },
+    {
+      "partition": "C",
+      "area": "商品供给与生命周期",
+      "module": "抽赏期望/组盘库存",
+      "bi_name": "魔力赏抽赏期望商品表",
+      "hive": "bi_mall.item_blindbox_draw_expect_a_hr",
+      "dims": "items_id, sub_items_id, sub_sku_id, sub_item_type, version, is_lastest_version, on_sale_time",
+      "metrics": "ratio, item_price, sub_sku_price, stock, frozen_stock, out_stock, isolate_stock, pre_stock, advance_stock",
+      "perm": "有权限",
+      "priority": "P0"
+    },
+    {
+      "partition": "C",
+      "area": "商品供给与生命周期",
+      "module": "魔力赏组品库",
+      "bi_name": "魔力赏组品库",
+      "hive": "bi_mall.dwd_blindbox_item_pool_a_d",
+      "dims": "item_id, sku_id, item_name, sale_type_cn, first~fourth_level_name, is_banned_blind_box, is_box_item, belong_to_date, on_sale_time",
+      "metrics": "stock, price, no_tax_average_purchase_price",
+      "perm": "有权限",
+      "priority": "P0"
+    },
+    {
+      "partition": "C",
+      "area": "商品供给与生命周期",
+      "module": "魔力赏子SKU维",
+      "bi_name": "魔力赏子商品sku粒度商品维表",
+      "hive": "bi_mall.dim_box_item_sku",
+      "dims": "box_item_id/父品, sub_sku_id/子SKU, 子品属性",
+      "metrics": "维表",
+      "perm": "无权限·待需求再申请",
+      "priority": "P0"
+    },
+    {
+      "partition": "C",
+      "area": "商品供给与生命周期",
+      "module": "商城商品维（自营+小店）",
+      "bi_name": "商品自营+小店新维表模型",
+      "hive": "bili_mall.dim_item_mall_a_d",
+      "dims": "item_id/sku, 自营/小店, 类目等",
+      "metrics": "维表",
+      "perm": "无权限·待需求再申请",
+      "priority": "P1"
+    },
+    {
+      "partition": "D",
+      "area": "玩法权益与营销费率",
+      "module": "玩法地图任务配置",
+      "bi_name": "魔力赏玩法地图任务维度表",
+      "hive": "bi_mall.mls_task_dim_config",
+      "dims": "id, activity_id, activity_name, task_name, type, task_type, task_term_type, new_user_type, channel, mj_id",
+      "metrics": "mj_cnt, activity_days, receive_days（配置维，非完成事实）",
+      "perm": "有权限",
+      "priority": "P1"
+    },
+    {
+      "partition": "D",
+      "area": "玩法权益与营销费率",
+      "module": "魔晶领取/使用/发货（新老客）",
+      "bi_name": "魔力赏分新老客魔晶领取使用发货",
+      "hive": "bi_mall.ads_box_magic_crystal_a_d",
+      "dims": "c_date, is_new",
+      "metrics": "total_pick_mid_cnt, total_pick_amount, total_use_mid_cnt, total_use_amount, use_ship_mid_cnt, use_ship_amount",
+      "perm": "有权限",
+      "priority": "P0"
+    },
+    {
+      "partition": "D",
+      "area": "玩法权益与营销费率",
+      "module": "战令等级配置",
+      "bi_name": "魔力赏战令-等级配置表",
+      "hive": "bili_open.dwd_mls_wo_grade_config_a_d",
+      "dims": "activity_id, grade, prize_source, rights_id, num",
+      "metrics": "threshold_value（门槛魔力值）",
+      "perm": "有权限",
+      "priority": "P1"
+    },
+    {
+      "partition": "D",
+      "area": "玩法权益与营销费率",
+      "module": "玩法地图签到汇总",
+      "bi_name": "魔力赏玩法地图签到情况",
+      "hive": "bi_mall.mls_wfdt_sign_huizong",
+      "dims": "draw_date, week_id",
+      "metrics": "sign_cnt, week_1_cnt~week_7_cnt",
+      "perm": "有权限",
+      "priority": "P1"
+    },
+    {
+      "partition": "D",
+      "area": "玩法权益与营销费率",
+      "module": "战令用户进度",
+      "bi_name": "魔力赏战令用户信息表",
+      "hive": "bili_open.dwd_mls_wo_user_archive",
+      "dims": "activity_id, uid, is_locked, reward_level, ctime, mtime",
+      "metrics": "magic_value, reward_count, last_protect_time, is_next_double, next_task_add",
+      "perm": "有权限",
+      "priority": "P0"
+    },
+    {
+      "partition": "D",
+      "area": "玩法权益与营销费率",
+      "module": "积分商城兑换",
+      "bi_name": "魔力赏积分商城兑换",
+      "hive": "bi_mall.dwd_blind_box_integral_exchange_a_d",
+      "dims": "activity_id, mid, goods_id, biz_id, goods_type, status, channel, exchange_time",
+      "metrics": "count, price(积分), goods_title",
+      "perm": "有权限",
+      "priority": "P1"
+    },
+    {
+      "partition": "D",
+      "area": "玩法权益与营销费率",
+      "module": "进阶商品子品维",
+      "bi_name": "进阶商品子品粒度",
+      "hive": "bi_mall.dim_blind_box_exchange_subsku",
+      "dims": "父品/子SKU相关键（以实探字段为准）, 进阶配置维",
+      "metrics": "维表无度量",
+      "perm": "无权限·待需求再申请",
+      "priority": "P1"
+    },
+    {
+      "partition": "D",
+      "area": "玩法权益与营销费率",
+      "module": "进阶商品明细",
+      "bi_name": "进阶商品明细",
+      "hive": "bi_mall.dwd_blind_exchange_item_a_d",
+      "dims": "activity/商品/子品相关键（实探）, status",
+      "metrics": "进阶相关数量/金额（实探）",
+      "perm": "无权限·待需求再申请",
+      "priority": "P0"
+    },
+    {
+      "partition": "C",
+      "area": "商品供给与生命周期",
+      "module": "出清子品→在线父品SPU（跨表）",
+      "bi_name": "出清sku表 + 抽赏期望 + 可售商品",
+      "hive": "bi_mall.dim_clear_out_sku_list × item_blindbox_draw_expect_a_hr × dim_blindbox_item_onsale（可选 dim_box_item_property）",
+      "dims": "clear.sku_id, expect.sub_sku_id, expect.items_id(=父品SPU), expect.item_name, expect.on_sale_time, onsale.status/status_type/data_date",
+      "metrics": "COUNT DISTINCT 出清sku / 父品SPU",
+      "perm": "有权限",
+      "priority": "P0"
+    },
+    {
+      "partition": "D",
+      "area": "玩法权益与营销费率",
+      "module": "活动权益发放记录（漏发/已发排查）",
+      "bi_name": "权益发放记录合并表",
+      "hive": "bili_open.ticket_activity_c_rights_all",
+      "dims": "log_date, uid, task_id, rule, status, type, assoc_id, ctime, mtime",
+      "metrics": "COUNT(1) / COUNT DISTINCT uid",
+      "perm": "有权限",
+      "priority": "P0"
+    }
+  ]
+}

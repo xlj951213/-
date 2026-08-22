@@ -1,0 +1,19 @@
+---
+description: 查 Hive/赏类表时先读目录，禁止重复搜索历史对话和 Excel
+alwaysApply: true
+---
+
+# 表查询省 token
+
+先读仓库根目录 `tables-catalog.md`。那是赏类 Hive 表的唯一索引。
+
+禁止为了找表而：
+
+- 拉取或摘要历史 Cloud Agent transcript
+- 解析 `赏类个人看板-分区与底表填写模板.xlsx`
+- 全仓库 grep `bi_mall.` / `FROM `
+- 对 Adhoc/Hive 做 schema 探测
+
+目录没有的表就说「清单未收录」，需要用户补资源位/埋点/表名。
+Cloud 环境不能访问 `berserker.bilibili.co`，不要反复测 DNS。
+跑数只用 `数据查询/scripts/adhoc.py`，SQL 必须带 `log_date`，返回聚合不要倒明细。
