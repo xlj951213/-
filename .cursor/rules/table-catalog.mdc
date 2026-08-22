@@ -1,12 +1,14 @@
 ---
-description: 查赏类数据默认先读 tables-catalog.md；口径校对后须确认是否沿用
+description: 查赏类数据一次只对一项；先读 tables-catalog.md；缺失再找；口径须确认
 alwaysApply: true
 ---
 
 # 查赏类数据（默认规则）
 
-用户要查数据时，先读 `tables-catalog.md`，按其中当前口径查询。不要为找表去拉历史对话、解析 xlsx、全库 grep 或探仓。
+用户提一项数据，只在 `tables-catalog.md`（必要时 `tables-catalog.json` 相关行）里看有没有能拉的字段。不要整表目录摊开。
 
-根据数据校对并调整口径后，必须问用户：后续是否按这次校对结果执行。同意才写回 `tables-catalog.md` / `tables-catalog.json`；未确认前目录不改，下一问仍用原口径。
+有：答表名、字段、过滤、权限。没有：说目录缺失，等用户同意后再找。未同意前不搜历史对话、不解析 xlsx、不全库 grep。
 
-目录没有的表就说「清单未收录」。Cloud 环境不要反复测 `berserker.bilibili.co`。跑数用 `数据查询/scripts/adhoc.py`，SQL 必须带 `log_date`，只返回聚合。
+口径按数据校对后，必须问是否沿用这次结果；同意才写回目录。
+
+Cloud 不要反复测 `berserker.bilibili.co`。跑数用 `数据查询/scripts/adhoc.py`，SQL 带 `log_date`，只返回聚合。
